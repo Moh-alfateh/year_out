@@ -1,74 +1,69 @@
-The Year Out
-Document 1: Requirements and Scope
+The Year Out: Requirements and Scope
 Author: Mohammedalfateh Ahmed (2303070038)
-1 Purpose
-A student is placed with one employer for a term. The agreement states the required hours and
-names a supervisor at the company. Each week the student writes the hours and a short account
-of the work. The supervisor confirms the week or sends it back. The coordinator sees who is still
-short of the required hours.
-The problem it solves: the agreement says 240 hours, a spreadsheet says 190, three weekly logs were
-never confirmed, and one week was entered twice. The Year Out removes the typed total. The total
-is always calculated from the weeks, so it can be explained week by week.
-2 Actors
-Role What they do
-Student Writes hours and a note for each week. Sees their weeks and the
-running total of confirmed hours.
-Supervisor Works at the employer. Confirms a week, or returns it with a
-comment.
-Coordinator Sees the list of placements still below the required hours.
-3 Business rules
+1. Purpose
+A student is placed with one employer for a term. The agreement states the required hours and names a supervisor at the company. Each week the student writes the hours and a short account of the work. The supervisor confirms the week or sends it back. The coordinator sees who is still short of the required hours.
+The problem it solves: the agreement says 240 hours, a spreadsheet says 190, three weekly logs were never confirmed, and one week was entered twice. The Year Out removes the typed total. The total is always calculated from the weeks, so it can be explained week by week.
+2. Actors
+Role
+What they do
+Student
+Writes hours and a note for each week. Sees their weeks and the running total of confirmed hours.
+Supervisor
+Works at the employer. Confirms a week, or returns it with a comment.
+Coordinator
+Sees the list of placements still below the required hours.
+3. Business rules
 1. A student has at most one active placement.
 2. A calendar week can be logged once for that placement.
 3. Confirmed hours are the sum of confirmed weeks. They are never typed on the placement.
 4. A week above the configured maximum hours is refused.
 5. A returned week leaves the sum until it is confirmed again.
-4 A working day the system must show
-� An employer, a supervisor, a student, and an agreement with required hours exist.
-� The student submits a weekly log with hours and a note.
-� A second log for the same week is refused, as is a week over the cap.
-� The supervisor confirms the week or returns it with a comment.
-� The student page shows their weeks and a running total of confirmed hours.
-� The coordinator list shows placements still below the required hours.
-5 Tiers
-1
-Tier Scope
-Core Seeded student, supervisor and coordinator. One active place-
-ment, unique week logs and the weekly cap. A running total that
-ignores weeks still returned or unconfirmed.
-Stretch Login with a separate page for each role. A completion record that
-can be set only when the confirmed sum meets the agreement.
-Challenge Seed a placement that already contains both a confirmed week and
-a returned week. Show the hours query. Explain how a returned
-week leaves the sum until it is confirmed again.
-6 Out of scope
+4. A working day the system must show
+• An employer, a supervisor, a student, and an agreement with required hours exist.
+• The student submits a weekly log with hours and a note.
+• A second log for the same week is refused, as is a week over the cap.
+• The supervisor confirms the week or returns it with a comment.
+• The student page shows their weeks and a running total of confirmed hours.
+• The coordinator list shows placements still below the required hours.
+5. Tiers
+Tier
+Scope
+Core
+Seeded student, supervisor and coordinator. One active placement, unique week logs and the weekly cap. A running total that ignores weeks still returned or unconfirmed.
+Stretch
+Login with a separate page for each role. A completion record that can be set only when the confirmed sum meets the agreement.
+Challenge
+Seed a placement that already contains both a confirmed week and a returned week. Show the hours query. Explain how a returned week leaves the sum until it is confirmed again.
+6. Out of scope
 Salary, visas and a job board. This is the log of one placement, not a second recruitment system.
-7 Agreed technical choices
-� Stack: Next.js, TypeScript, PostgreSQL and Zod.
-� The application runs online on Render, with PostgreSQL hosted on Render.
-8 Decisions
-ID Question Decision
-OPEN-1 Maximum hours per week 48 hours. A week above this is refused.
-OPEN-2 One value or per agreement One global value in a settings table, change-
-able without code.
-OPEN-3 What is a week, and which
-time zone
-Monday to Sunday. The Monday date
-identifies the week. The time zone is
-Asia/Famagusta (Final International Univer-
-sity).
-OPEN-4 Student editing before the
-supervisor responds
-A student can edit a week only while it is
-a draft or returned. After submitting, it is
-locked until the supervisor acts.
-OPEN-5 Resubmitting after a return The student edits the same week row and re-
-submits. The history is kept in the audit log.
-OPEN-6 Closing a placement A placement has a status: active, completed
-or cancelled. The database allows only one
-active placement per student.
-OPEN-7 Supervisor and employer A supervisor belongs to one employer and can
-supervise many placements.
-OPEN-8 Attack or abuse events: log,
-slow down or block
-Owner decides for each case. Nothing is
-blocked without his approva
+7. Agreed technical choices
+• Stack: Next.js, TypeScript, PostgreSQL and Zod.
+• The application runs online on Render, with PostgreSQL hosted on Render.
+8. Decisions
+ID
+Question
+Decision
+OPEN-1
+Maximum hours per week
+48 hours. A week above this is refused.
+OPEN-2
+One value or per agreement
+One global value in a settings table, changeable without code.
+OPEN-3
+What is a week, and which time zone
+Monday to Sunday. The Monday date identifies the week. The time zone is Asia/Famagusta (Final International University).
+OPEN-4
+Student editing before the supervisor responds
+A student can edit a week only while it is a draft or returned. After submitting, it is locked until the supervisor acts.
+OPEN-5
+Resubmitting after a return
+The student edits the same week row and resubmits. The history is kept in the audit log.
+OPEN-6
+Closing a placement
+A placement has a status: active, completed or cancelled. The database allows only one active placement per student.
+OPEN-7
+Supervisor and employer
+A supervisor belongs to one employer and can supervise many placements.
+OPEN-8
+Attack or abuse events: log, slow down or block
+Owner decides for each case. Nothing is blocked without his approval.

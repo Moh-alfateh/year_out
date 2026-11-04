@@ -1,115 +1,118 @@
-The Year Out
-Document 2: Architecture
+The Year Out: Architecture
 Author: Mohammedalfateh Ahmed (2303070038)
-1 Goal of this document
-This document explains how the parts of The Year Out fit together, from the browser to the
-database. Security details are in Document 4 and logging details are in Document 5. Here we only
-say where they live in the design.
-Items marked Approved were agreed with the owner. Items marked Proposed are suggestions
-that still need a yes or no.
-2 Technical choices
-Area Choice Status
-Framework Next.js with TypeScript, App Router,
-source folder src
+1. Goal of this document
+This document explains how the parts of The Year Out fit together, from the browser to the database. Security details are in Document 4 and logging details are in Document 5. Here we only say where they live in the design.
+Items marked Approved were agreed with the owner. Items marked Proposed are suggestions that still need a yes or no.
+2. Technical choices
+Area
+Choice
+Status
+Framework
+Next.js with TypeScript, App Router, source folder src
 Approved
-Database PostgreSQL Approved
-Validation Zod, on the server for every input Approved
-Database access The pg driver with plain SQL, no
-ORM
+Database
+PostgreSQL
 Approved
-Table creation Numbered .sql migration files run by
-a small script
+Validation
+Zod, on the server for every input
 Approved
-Login Own email and password login, Ar-
-gon2 password hashes, a session id in
-a secure cookie, sessions stored in the
-database
+Database access
+The pg driver with plain SQL, no ORM
 Approved
-Roles A role column: student, supervisor,
-coordinator. The server checks the
-role on every request.
+Table creation
+Numbered .sql migration files run by a small script
 Approved
-Hosting Render for the app and for Post-
-greSQL
+Login
+Own email and password login, Argon2 password hashes, a session id in a secure cookie, sessions stored in the database
 Approved
-Local database PostgreSQL on the developer com-
-puter
-Open
-Form submission Next.js Server Actions for forms, route
-handlers only where needed
+Roles
+A role column: student, supervisor, coordinator. The server checks the role on every request.
+Approved
+Hosting
+Render for the app and for PostgreSQL
+Approved
+Local database
+PostgreSQL 18 on the developer computer
+Approved
+Form submission
+Next.js Server Actions for forms, route handlers only where needed
 Proposed
-3 The parts of the system
-Part Responsibility
-Browser Shows pages and sends form data. It is never trusted.
-Next.js server Builds pages, checks the session, checks the role, vali-
-dates input with Zod, and runs the business logic.
-Database layer The only code that talks to PostgreSQL. All SQL is in
-one place.
-1
-Part Responsibility
-PostgreSQL Stores the data and enforces the rules that must never
-be broken.
-Logs An audit log for business events and a security log for
-suspicious events, both written to the database.
-4 One request, from start to end
+Folder layout
+See section 6
+Proposed
+3. The parts of the system
+Part
+Responsibility
+Browser
+Shows pages and sends form data. It is never trusted.
+Next.js server
+Builds pages, checks the session, checks the role, validates input with Zod, and runs the business logic.
+Database layer
+The only code that talks to PostgreSQL. All SQL is in one place.
+PostgreSQL
+Stores the data and enforces the rules that must never be broken.
+Logs
+An audit log for business events and a security log for suspicious events, both written to the database.
+4. One request, from start to end
 Example: a student submits hours for a week.
 1. The browser sends the form to the server.
-2. The server reads the session cookie and finds the session in the database. If there is none, the
-request is refused and written to the security log.
+2. The server reads the session cookie and finds the session in the database. If there is none, the request is refused and written to the security log.
 3. The server checks that the role is student and that the placement belongs to this student.
 4. Zod checks the shape of the input: a whole week date and a number of hours.
 5. The database layer inserts or updates the week log.
-6. PostgreSQL checks the unique week rule and the weekly cap. If a rule fails, nothing is saved
-and the user sees a clear message.
+6. PostgreSQL checks the unique week rule and the weekly cap. If a rule fails, nothing is saved and the user sees a clear message.
 7. The server writes an audit log entry and returns the updated page.
-5 Where each rule is enforced
-The rules from Document 1 are enforced twice: in the application for friendly messages, and in the
-database as the final guard.
-Rule Application Database
-One active placement per
-student
-Clear message Unique index on active
-placements
-One log per week per place-
-ment
-Clear message Unique constraint on
-placement and week start
-Hours above the cap are re-
-fused
-Zod and message Check against the setting
-Total is the sum of con-
-firmed weeks
-Query only No stored total column
-A returned week leaves the
-sum
-Query only Status filter in the query
-Locked after submit Status check Status transition check
-6 Folder layout
-Proposed.
+5. Where each rule is enforced
+The rules from Document 1 are enforced twice: in the application for friendly messages, and in the database as the final guard.
+Rule
+Application
+Database
+One active placement per student
+Clear message
+Unique index on active placements
+One log per week per placement
+Clear message
+Unique constraint on placement and week start
+Hours above the cap are refused
+Zod and message
+Check against the setting
+Total is the sum of confirmed weeks
+Query only
+No stored total column
+A returned week leaves the sum
+Query only
+Status filter in the query
+Locked after submit
+Status check
+Status transition check
+6. Folder layout (Proposed)
 year_out/
-docs/ LaTeX documents
-migrations/ numbered .sql files
-scripts/ migrate and seed scripts
-src/
-app/ pages grouped by role
-lib/
-2
-db/ connection and SQL queries
-auth/ sessions and password hashing
-validation/ Zod schemas
-logging/ audit and security logging
-7 Environments
-Development Production
-App Local computer Render web service
-Database Local PostgreSQL Render PostgreSQL
-Secrets Local environment file, never
-committed
-Render environment vari-
-ables
-Time zone for
-weeks
-Asia/Famagusta Asia/Famagusta
-8 Open items
-• How the local PostgreSQL is installed on the owner’s Windows computer.
+  docs/                 documents
+  migrations/           numbered .sql files
+  scripts/              migrate and seed scripts
+  src/
+    app/                pages grouped by role
+    lib/
+      db/               connection and SQL queries
+      auth/             sessions and password hashing
+      validation/       Zod schemas
+      logging/          audit and security logging
+7. Environments
+
+Development
+Production
+App
+Local computer
+Render web service
+Database
+Local PostgreSQL 18
+Render PostgreSQL
+Secrets
+Local environment file, never committed
+Render environment variables
+Time zone for weeks
+Asia/Famagusta
+Asia/Famagusta
+8. Open items
 • Approval of Server Actions and of the folder layout.
 • Session lifetime and cookie settings, decided in Document 4.
