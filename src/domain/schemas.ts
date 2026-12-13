@@ -24,3 +24,7 @@ export const weeklyLogSchema = z.object({
 });
 
 export type WeeklyLogInput = z.infer<typeof weeklyLogSchema>;
+export const loginSchema = z.object({
+  email: z.string().trim().toLowerCase().max(254).pipe(z.email()),
+  password: z.string().min(1).max(200),
+});
