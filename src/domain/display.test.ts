@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { formatHours } from "./hours";
-import { formatWeekRange, recentWeekStarts } from "./week";
+import { formatDay, formatWeekRange, recentWeekStarts } from "./week";
 
 describe("week display", () => {
   it("lists recent Mondays, newest first", () => {
@@ -23,5 +23,9 @@ describe("week display", () => {
   it("shows whole hours without decimals", () => {
     expect(formatHours(40)).toBe("40");
     expect(formatHours(7.5)).toBe("7.5");
+  });
+
+  it("writes the day of a timestamp", () => {
+    expect(formatDay("2026-12-15T10:00:00.000Z")).toBe("15 Dec 2026");
   });
 });

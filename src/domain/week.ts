@@ -43,3 +43,6 @@ export function formatWeekRange(weekStart: string): string {
   const crossesYear = weekStart.slice(0, 4) !== end.slice(0, 4);
   return `${dayAndMonth(weekStart, crossesYear)} to ${dayAndMonth(end, true)}`;
 }
+export function formatDay(isoTimestamp: string): string {
+  return dayAndMonth(isoTimestamp.slice(0, 10), true);
+}

@@ -200,3 +200,27 @@ describe("supervisor list", () => {
     expect(summary.confirmed).toBe(118);
   });
 });
+describe("coordinator overview", () => {
+  it("shows who is ready to complete", () => {
+    const ready = unwrap(store.listReadyToComplete(salma)).map((s) => s.studentName);
+    expect(ready).toEqual(["Layla Al-Najjar"]);
+  });
+
+  it("moves a completed placement to the completed list", () => {
+    unwrap(store.completePlacement(salma, "pl-layla"));
+    expect(unwrap(store.listReadyToComplete(salma))).toHaveLength(0);
+    const completed = unwrap(store.listCompleted(salma));
+    expect(completed.map((s) => s.studentName)).toEqual(["Layla Al-Najjar"]);
+    expect(completed[0].placement.completedAt).not.toBeNull();
+  });
+
+  it("keeps these lists closed to other roles", () => {
+    expect(codeOf(store.listReadyToComplete(khaled))).toBe("forbidden");
+    expect(codeOf(store.listCompleted(yusuf))).toBe("forbidden");
+  });
+
+  it("does not let a placement be completed twice", () => {
+    unwrap(store.completePlacement(salma, "pl-layla"));
+    expect(codeOf(store.completePlacement(salma, "pl-layla"))).toBe("invalid_state");
+  });
+});
