@@ -173,3 +173,30 @@ describe("weeks that can be logged", () => {
     expect(unwrap(store.availableWeekStarts(layla))).toEqual([]);
   });
 });
+describe("supervisor list", () => {
+  it("shows only the supervisor's own student", () => {
+    const own = unwrap(store.listForSupervisor(khaled)).map((s) => s.studentName);
+    expect(own).toEqual(["Yusuf Al-Hamdan"]);
+    const other = unwrap(store.listForSupervisor(rana)).map((s) => s.studentName);
+    expect(other).toEqual(["Layla Al-Najjar"]);
+  });
+
+  it("is closed to students and coordinators", () => {
+    expect(codeOf(store.listForSupervisor(yusuf))).toBe("forbidden");
+    expect(codeOf(store.listForSupervisor(salma))).toBe("forbidden");
+  });
+
+  it("returns a waiting week to the student with the comment", () => {
+    unwrap(
+      store.decideWeek(khaled, "wk-4", {
+        action: "return",
+        comment: "Please add the pull request link.",
+      })
+    );
+    const summary = unwrap(store.summaryForStudent(yusuf));
+    const week = summary.weeks.find((w) => w.id === "wk-4");
+    expect(week?.status).toBe("returned");
+    expect(week?.supervisorComment).toBe("Please add the pull request link.");
+    expect(summary.confirmed).toBe(118);
+  });
+});
