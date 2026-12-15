@@ -10,8 +10,8 @@ export function LoginForm() {
   const [state, formAction, pending] = useActionState(loginAction, initialState);
 
   return (
-    <form action={formAction}>
-      <div>
+    <form action={formAction} className="stack">
+      <div className="field">
         <label htmlFor="email">Email</label>
         <input
           id="email"
@@ -23,7 +23,7 @@ export function LoginForm() {
           required
         />
       </div>
-      <div>
+      <div className="field">
         <label htmlFor="password">Password</label>
         <input
           id="password"
@@ -34,8 +34,12 @@ export function LoginForm() {
           required
         />
       </div>
-      {state.error ? <p role="alert">{state.error}</p> : null}
-      <button type="submit" disabled={pending}>
+      {state.error ? (
+        <p role="alert" className="form-error">
+          {state.error}
+        </p>
+      ) : null}
+      <button type="submit" className="btn" disabled={pending}>
         {pending ? "Signing in..." : "Sign in"}
       </button>
     </form>

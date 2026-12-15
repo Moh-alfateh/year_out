@@ -18,13 +18,13 @@ afterEach(() => {
 
 describe("login check", () => {
   it("signs in a known user and ignores case and spaces in the email", () => {
-    const user = checkLogin(store, " ELIF.KAYA@yearout.test ", demoPassword, demoPassword);
-    expect(user?.id).toBe("user-elif");
+    const user = checkLogin(store, " YUSUF.ALHAMDAN@yearout.test ", demoPassword, demoPassword);
+    expect(user?.id).toBe("user-yusuf");
   });
 
   it("refuses a wrong password and never writes it to the log", () => {
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
-    const user = checkLogin(store, "elif.kaya@yearout.test", "Wrong-Guess-123", demoPassword);
+    const user = checkLogin(store, "yusuf.alhamdan@yearout.test", "Wrong-Guess-123", demoPassword);
     expect(user).toBeNull();
     const written = JSON.stringify(warn.mock.calls);
     expect(written).toContain("auth.login.failure");

@@ -218,7 +218,7 @@ export class MemoryStore {
       const comment = returnCommentSchema.safeParse(decision.comment);
       if (!comment.success) {
         return failure("invalid_input", "Please write a comment for the student.", {
-          comment: comment.error.issues.map((issue) => issue.message),
+                    comment: comment.error.issues.map((issue: { message: string }) => issue.message),
         });
       }
       log.status = "returned";

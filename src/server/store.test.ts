@@ -4,11 +4,11 @@ import type { ErrorCode, Result } from "../domain/result";
 import { createSeed } from "./seed";
 import { MemoryStore } from "./store";
 
-const elif: Actor = { id: "user-elif", role: "student" };
-const mert: Actor = { id: "user-mert", role: "student" };
-const deniz: Actor = { id: "user-deniz", role: "supervisor" };
-const burak: Actor = { id: "user-burak", role: "supervisor" };
-const selin: Actor = { id: "user-selin", role: "coordinator" };
+const yusuf: Actor = { id: "user-yusuf", role: "student" };
+const layla: Actor = { id: "user-layla", role: "student" };
+const khaled: Actor = { id: "user-khaled", role: "supervisor" };
+const rana: Actor = { id: "user-rana", role: "supervisor" };
+const salma: Actor = { id: "user-salma", role: "coordinator" };
 
 const newWeek = {
   weekStart: "2026-10-12",
@@ -39,7 +39,7 @@ function codeOf<T>(result: Result<T>): ErrorCode | "ok" {
 
 describe("student total", () => {
   it("counts only confirmed weeks", () => {
-    const summary = unwrap(store.summaryForStudent(elif));
+    const summary = unwrap(store.summaryForStudent(yusuf));
     expect(summary.confirmed).toBe(118);
     expect(summary.remaining).toBe(122);
   });
@@ -47,50 +47,50 @@ describe("student total", () => {
 
 describe("submitting a week", () => {
   it("accepts a new week without changing the confirmed total", () => {
-    const log = unwrap(store.submitWeek(elif, newWeek));
+    const log = unwrap(store.submitWeek(yusuf, newWeek));
     expect(log.status).toBe("submitted");
-    expect(unwrap(store.summaryForStudent(elif)).confirmed).toBe(118);
+    expect(unwrap(store.summaryForStudent(yusuf)).confirmed).toBe(118);
   });
 
   it("refuses a second log for the same week", () => {
-    const result = store.submitWeek(elif, { ...newWeek, weekStart: "2026-09-07" });
+    const result = store.submitWeek(yusuf, { ...newWeek, weekStart: "2026-09-07" });
     expect(codeOf(result)).toBe("duplicate_week");
-    expect(unwrap(store.summaryForStudent(elif)).weeks).toHaveLength(5);
+    expect(unwrap(store.summaryForStudent(yusuf)).weeks).toHaveLength(5);
   });
 
   it("refuses a week over the cap", () => {
-    const result = store.submitWeek(elif, { ...newWeek, hours: 49 });
+    const result = store.submitWeek(yusuf, { ...newWeek, hours: 49 });
     expect(codeOf(result)).toBe("invalid_input");
     if (!result.ok) expect(result.fieldErrors?.hours).toBeDefined();
   });
 
   it("refuses a supervisor who tries to log hours", () => {
-    expect(codeOf(store.submitWeek(deniz, newWeek))).toBe("forbidden");
+    expect(codeOf(store.submitWeek(khaled, newWeek))).toBe("forbidden");
   });
 });
 
 describe("returned weeks", () => {
   it("stay out of the total until they are confirmed again", () => {
     const resent = unwrap(
-      store.resubmitWeek(elif, "wk-3", {
+      store.resubmitWeek(yusuf, "wk-3", {
         hours: 38,
         note: "Built the reporting dashboard charts and wrote the planning notes.",
       })
     );
     expect(resent.status).toBe("submitted");
-    expect(unwrap(store.summaryForStudent(elif)).confirmed).toBe(118);
+    expect(unwrap(store.summaryForStudent(yusuf)).confirmed).toBe(118);
 
-    unwrap(store.decideWeek(deniz, "wk-3", { action: "confirm" }));
-    expect(unwrap(store.summaryForStudent(elif)).confirmed).toBe(156);
+    unwrap(store.decideWeek(khaled, "wk-3", { action: "confirm" }));
+    expect(unwrap(store.summaryForStudent(yusuf)).confirmed).toBe(156);
   });
 
   it("cannot be resent if they were not returned", () => {
-    const result = store.resubmitWeek(elif, "wk-4", { hours: 40, note: "Trying to change it." });
+    const result = store.resubmitWeek(yusuf, "wk-4", { hours: 40, note: "Trying to change it." });
     expect(codeOf(result)).toBe("invalid_state");
   });
 
   it("cannot be resent by another student", () => {
-    const result = store.resubmitWeek(elif, "wk-6", {
+    const result = store.resubmitWeek(yusuf, "wk-6", {
       hours: 40,
       note: "This belongs to another student.",
     });
@@ -100,17 +100,17 @@ describe("returned weeks", () => {
 
 describe("supervisor decisions", () => {
   it("adds a confirmed week to the total", () => {
-    unwrap(store.decideWeek(deniz, "wk-4", { action: "confirm" }));
-    expect(unwrap(store.summaryForStudent(elif)).confirmed).toBe(158);
+    unwrap(store.decideWeek(khaled, "wk-4", { action: "confirm" }));
+    expect(unwrap(store.summaryForStudent(yusuf)).confirmed).toBe(158);
   });
 
   it("needs a real comment to return a week", () => {
-    const result = store.decideWeek(deniz, "wk-4", { action: "return", comment: "no" });
+    const result = store.decideWeek(khaled, "wk-4", { action: "return", comment: "no" });
     expect(codeOf(result)).toBe("invalid_input");
   });
 
   it("does not allow a confirmed week to be returned", () => {
-    const result = store.decideWeek(deniz, "wk-1", {
+    const result = store.decideWeek(khaled, "wk-1", {
       action: "return",
       comment: "Please explain the first week.",
     });
@@ -118,32 +118,32 @@ describe("supervisor decisions", () => {
   });
 
   it("does not allow another supervisor to decide", () => {
-    expect(codeOf(store.decideWeek(burak, "wk-4", { action: "confirm" }))).toBe("forbidden");
+    expect(codeOf(store.decideWeek(rana, "wk-4", { action: "confirm" }))).toBe("forbidden");
   });
 
   it("does not allow a student to decide", () => {
-    expect(codeOf(store.decideWeek(elif, "wk-4", { action: "confirm" }))).toBe("forbidden");
+    expect(codeOf(store.decideWeek(yusuf, "wk-4", { action: "confirm" }))).toBe("forbidden");
   });
 });
 
 describe("coordinator", () => {
   it("lists only placements still below the required hours", () => {
-    const names = unwrap(store.listBelowRequired(selin)).map((s) => s.studentName);
-    expect(names).toEqual(["Elif Kaya"]);
+    const names = unwrap(store.listBelowRequired(salma)).map((s) => s.studentName);
+    expect(names).toEqual(["Yusuf Al-Hamdan"]);
   });
 
   it("is the only role that can see that list", () => {
-    expect(codeOf(store.listBelowRequired(elif))).toBe("forbidden");
+    expect(codeOf(store.listBelowRequired(yusuf))).toBe("forbidden");
   });
 
   it("refuses to complete a placement before the hours are met", () => {
-    const result = store.completePlacement(selin, "pl-elif");
+    const result = store.completePlacement(salma, "pl-yusuf");
     expect(codeOf(result)).toBe("hours_not_met");
   });
 
   it("completes a placement that met the hours and closes it for new logs", () => {
-    unwrap(store.completePlacement(selin, "pl-mert"));
-    expect(codeOf(store.submitWeek(mert, newWeek))).toBe("no_active_placement");
-    expect(unwrap(store.listBelowRequired(selin))).toHaveLength(1);
+    unwrap(store.completePlacement(salma, "pl-layla"));
+    expect(codeOf(store.submitWeek(layla, newWeek))).toBe("no_active_placement");
+    expect(unwrap(store.listBelowRequired(salma))).toHaveLength(1);
   });
 });
