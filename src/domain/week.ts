@@ -19,3 +19,27 @@ export function weekStartOf(date: Date): string {
     .toISOString()
     .slice(0, 10);
 }
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+
+export function addDays(isoDate: string, days: number): string {
+  return new Date(Date.parse(`${isoDate}T00:00:00Z`) + days * DAY_IN_MS)
+    .toISOString()
+    .slice(0, 10);
+}
+
+export function recentWeekStarts(now: Date, count: number): string[] {
+  const current = weekStartOf(now);
+  return Array.from({ length: count }, (_, index) => addDays(current, -7 * index));
+}
+
+function dayAndMonth(isoDate: string, withYear: boolean): string {
+  const [year, month, day] = isoDate.split("-").map(Number);
+  const text = `${day} ${MONTHS[month - 1]}`;
+  return withYear ? `${text} ${year}` : text;
+}
+
+export function formatWeekRange(weekStart: string): string {
+  const end = addDays(weekStart, 6);
+  const crossesYear = weekStart.slice(0, 4) !== end.slice(0, 4);
+  return `${dayAndMonth(weekStart, crossesYear)} to ${dayAndMonth(end, true)}`;
+}

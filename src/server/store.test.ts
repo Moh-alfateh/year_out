@@ -21,7 +21,7 @@ let store: MemoryStore;
 beforeEach(() => {
   vi.spyOn(console, "log").mockImplementation(() => {});
   vi.spyOn(console, "warn").mockImplementation(() => {});
-  store = new MemoryStore(createSeed());
+  store = new MemoryStore(createSeed(), () => new Date("2026-12-15T10:00:00Z"));
 });
 
 afterEach(() => {
@@ -145,5 +145,31 @@ describe("coordinator", () => {
     unwrap(store.completePlacement(salma, "pl-layla"));
     expect(codeOf(store.submitWeek(layla, newWeek))).toBe("no_active_placement");
     expect(unwrap(store.listBelowRequired(salma))).toHaveLength(1);
+  });
+});
+
+describe("weeks that can be logged", () => {
+  it("refuses a week that has not started yet", () => {
+    const result = store.submitWeek(yusuf, { ...newWeek, weekStart: "2026-12-21" });
+    expect(codeOf(result)).toBe("invalid_input");
+    if (!result.ok) expect(result.fieldErrors?.weekStart).toBeDefined();
+  });
+
+  it("accepts the current week", () => {
+    const result = store.submitWeek(yusuf, { ...newWeek, weekStart: "2026-12-14" });
+    expect(codeOf(result)).toBe("ok");
+  });
+
+  it("offers only recent weeks that are not logged yet", () => {
+    const options = unwrap(store.availableWeekStarts(yusuf, 12));
+    expect(options[0]).toBe("2026-12-14");
+    expect(options).not.toContain("2026-10-05");
+    expect(options).not.toContain("2026-09-28");
+    expect(options).toHaveLength(10);
+  });
+
+  it("offers nothing after the placement is completed", () => {
+    unwrap(store.completePlacement(salma, "pl-layla"));
+    expect(unwrap(store.availableWeekStarts(layla))).toEqual([]);
   });
 });

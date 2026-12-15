@@ -13,3 +13,6 @@ export function remainingHours(required: number, weeks: WeekEntry[]): number {
 export function isBelowRequired(required: number, weeks: WeekEntry[]): boolean {
   return confirmedHours(weeks) < required;
 }
+export function formatHours(value: number): string {
+  return Number.isInteger(value) ? String(value) : value.toFixed(1);
+}

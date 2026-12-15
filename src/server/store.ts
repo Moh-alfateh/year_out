@@ -3,6 +3,7 @@ import { confirmedHours, remainingHours } from "../domain/hours";
 import type { Actor, Employer, Placement, SeedData, User, WeekLog } from "../domain/entities";
 import type { ErrorCode, FieldErrors, Failure, Result } from "../domain/result";
 import { weeklyLogSchema } from "../domain/schemas";
+import { recentWeekStarts, weekStartOf } from "../domain/week";
 import { logger } from "../lib/logger";
 
 const returnCommentSchema = z
@@ -39,7 +40,18 @@ export class MemoryStore {
   private placements: Placement[];
   private weeks: WeekLog[];
   private nextWeekNumber: number;
-    findUserByEmail(email: string): User | undefined {
+  private clock: () => Date;
+
+  constructor(seed: SeedData, clock: () => Date = () => new Date()) {
+    this.users = structuredClone(seed.users);
+    this.employers = structuredClone(seed.employers);
+    this.placements = structuredClone(seed.placements);
+    this.weeks = structuredClone(seed.weeks);
+    this.nextWeekNumber = seed.weeks.length + 1;
+    this.clock = clock;
+  }
+
+  findUserByEmail(email: string): User | undefined {
     const normalized = email.trim().toLowerCase();
     const user = this.users.find((candidate) => candidate.email === normalized);
     return user ? { ...user } : undefined;
@@ -48,14 +60,6 @@ export class MemoryStore {
   findUserById(id: string): User | undefined {
     const user = this.users.find((candidate) => candidate.id === id);
     return user ? { ...user } : undefined;
-  }
-
-  constructor(seed: SeedData) {
-    this.users = structuredClone(seed.users);
-    this.employers = structuredClone(seed.employers);
-    this.placements = structuredClone(seed.placements);
-    this.weeks = structuredClone(seed.weeks);
-    this.nextWeekNumber = seed.weeks.length + 1;
   }
 
   private deny(actor: Actor, action: string): Failure {
@@ -101,6 +105,18 @@ export class MemoryStore {
     return success(this.summarize(placement));
   }
 
+  availableWeekStarts(actor: Actor, count: number = 16): Result<string[]> {
+    if (actor.role !== "student") return this.deny(actor, "weeks.available");
+    const placement = this.activePlacementOf(actor.id);
+    if (!placement) return success([]);
+    const logged = new Set(
+      this.weeks
+        .filter((week) => week.placementId === placement.id)
+        .map((week) => week.weekStart)
+    );
+    return success(recentWeekStarts(this.clock(), count).filter((start) => !logged.has(start)));
+  }
+
   submitWeek(actor: Actor, input: unknown): Result<WeekLog> {
     if (actor.role !== "student") return this.deny(actor, "week.submit");
 
@@ -117,6 +133,19 @@ export class MemoryStore {
         "invalid_input",
         "Please fix the marked fields.",
         z.flattenError(parsed.error).fieldErrors
+      );
+    }
+
+    if (parsed.data.weekStart > weekStartOf(this.clock())) {
+      logger.warn("week.refused", {
+        studentId: actor.id,
+        reason: "future_week",
+        weekStart: parsed.data.weekStart,
+      });
+      return failure(
+        "invalid_input",
+        "You cannot log a week that has not started yet.",
+        { weekStart: ["You cannot log a week that has not started yet."] }
       );
     }
 
@@ -218,7 +247,7 @@ export class MemoryStore {
       const comment = returnCommentSchema.safeParse(decision.comment);
       if (!comment.success) {
         return failure("invalid_input", "Please write a comment for the student.", {
-                    comment: comment.error.issues.map((issue: { message: string }) => issue.message),
+          comment: comment.error.issues.map((issue: { message: string }) => issue.message),
         });
       }
       log.status = "returned";
