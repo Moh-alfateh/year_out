@@ -1,0 +1,20 @@
+services:
+  db:
+    image: postgres:16
+    container_name: yearout-db
+    environment:
+      POSTGRES_USER: yearout
+      POSTGRES_PASSWORD: yearout_dev_only
+      POSTGRES_DB: yearout
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - yearout-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U yearout -d yearout"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+volumes:
+  yearout-data:

@@ -291,6 +291,23 @@ export class MemoryStore {
     );
   }
 
+  listReadyToComplete(actor: Actor): Result<PlacementSummary[]> {
+    if (actor.role !== "coordinator") return this.deny(actor, "list.ready");
+    return success(
+      this.placements
+        .filter((p) => p.active)
+        .map((p) => this.summarize(p))
+        .filter((summary) => summary.confirmed >= summary.placement.requiredHours)
+    );
+  }
+
+  listCompleted(actor: Actor): Result<PlacementSummary[]> {
+    if (actor.role !== "coordinator") return this.deny(actor, "list.completed");
+    return success(
+      this.placements.filter((p) => !p.active).map((p) => this.summarize(p))
+    );
+  }
+
   completePlacement(actor: Actor, placementId: string): Result<Placement> {
     if (actor.role !== "coordinator") return this.deny(actor, "placement.complete");
 
