@@ -11,6 +11,7 @@
     "db:reset": "docker compose down -v",
     "db:migrate": "tsx scripts/migrate.ts",
     "db:seed": "tsx scripts/seed.ts",
+    "db:query": "tsx scripts/query.ts",
     "start": "next start",
     "lint": "eslint"
   },
