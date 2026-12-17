@@ -1,12 +1,9 @@
-import { createSeed } from "./seed";
-import { MemoryStore } from "./store";
+import { createPgRepositories } from "../lib/repositories";
+import { PlacementService } from "./service";
 
-const holder = globalThis as unknown as { yearOutStore?: MemoryStore };
+const holder = globalThis as unknown as { yearOutService?: PlacementService };
 
-export function getStore(): MemoryStore {
-  if (process.env.NODE_ENV === "production") {
-    throw new Error("The in-memory store cannot run in production.");
-  }
-  holder.yearOutStore ??= new MemoryStore(createSeed());
-  return holder.yearOutStore;
+export function getService(): PlacementService {
+  holder.yearOutService ??= new PlacementService(createPgRepositories());
+  return holder.yearOutService;
 }

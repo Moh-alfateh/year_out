@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { requireRole } from "@/server/current-user";
-import { getStore } from "@/server/runtime";
+import { getService } from "@/server/runtime";
 import type { CompleteState } from "./state";
 
 function text(formData: FormData, key: string, max: number): string {
@@ -21,7 +21,7 @@ export async function completePlacementAction(
     return { status: "error", message: "Tick the box to confirm that you understand." };
   }
 
-  const result = getStore().completePlacement(user, placementId);
+  const result = await getService().completePlacement(user, placementId);
   if (!result.ok) {
     return { status: "error", message: result.message };
   }

@@ -2,6 +2,7 @@
 
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
+import type { User } from "@/domain/entities";
 import { ROLE_HOME } from "@/domain/roles";
 import { loginSchema } from "@/domain/schemas";
 import { readEnv } from "@/lib/env";
@@ -9,7 +10,7 @@ import { logger } from "@/lib/logger";
 import { checkLogin } from "@/server/auth";
 import { getCurrentUser } from "@/server/current-user";
 import { assertFakeAuthAllowed } from "@/server/guard";
-import { getStore } from "@/server/runtime";
+import { getService } from "@/server/runtime";
 import {
   SESSION_COOKIE,
   SESSION_MAX_AGE_SECONDS,
@@ -34,12 +35,22 @@ export async function loginAction(
 
   assertFakeAuthAllowed();
   const env = readEnv();
-  const user = checkLogin(
-    getStore(),
-    parsed.data.email,
-    parsed.data.password,
-    env.DEMO_PASSWORD
-  );
+
+  let user: User | null;
+  try {
+    user = await checkLogin(
+      getService(),
+      parsed.data.email,
+      parsed.data.password,
+      env.DEMO_PASSWORD
+    );
+  } catch (error) {
+    logger.error("app.error", { action: "login", error });
+    return {
+      error: "Sign in is not available right now. Please try again in a moment.",
+      email,
+    };
+  }
   if (!user) {
     return { error: "The email or password is wrong.", email };
   }

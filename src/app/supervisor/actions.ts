@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { requireRole } from "@/server/current-user";
-import { getStore } from "@/server/runtime";
+import { getService } from "@/server/runtime";
 import type { ReviewState } from "./state";
 
 function text(formData: FormData, key: string, max: number): string {
@@ -23,7 +23,7 @@ export async function decideWeekAction(
     return { status: "error", message: "Choose confirm or return.", fieldErrors: {}, comment };
   }
 
-  const result = getStore().decideWeek(
+  const result = await getService().decideWeek(
     user,
     logId,
     decision === "confirm" ? { action: "confirm" } : { action: "return", comment }

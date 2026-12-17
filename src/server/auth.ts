@@ -1,7 +1,10 @@
 import { createHash, timingSafeEqual } from "node:crypto";
 import type { User } from "../domain/entities";
 import { logger } from "../lib/logger";
-import type { MemoryStore } from "./store";
+
+export type UserLookup = {
+  findUserByEmail(email: string): Promise<User | null>;
+};
 
 function digest(value: string): Buffer {
   return createHash("sha256").update(value).digest();
@@ -11,13 +14,13 @@ function samePassword(given: string, expected: string): boolean {
   return timingSafeEqual(digest(given), digest(expected));
 }
 
-export function checkLogin(
-  store: MemoryStore,
+export async function checkLogin(
+  lookup: UserLookup,
   email: string,
   password: string,
   demoPassword: string
-): User | null {
-  const user = store.findUserByEmail(email);
+): Promise<User | null> {
+  const user = await lookup.findUserByEmail(email);
   const passwordMatches = samePassword(password, demoPassword);
 
   if (!user || !passwordMatches) {

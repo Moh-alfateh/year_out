@@ -4,7 +4,7 @@ import type { Role, User } from "../domain/entities";
 import { ROLE_HOME } from "../domain/roles";
 import { readEnv } from "../lib/env";
 import { logger } from "../lib/logger";
-import { getStore } from "./runtime";
+import { getService } from "./runtime";
 import { SESSION_COOKIE, readSessionToken } from "./session";
 
 export async function getCurrentUser(): Promise<User | null> {
@@ -14,7 +14,13 @@ export async function getCurrentUser(): Promise<User | null> {
     readEnv().SESSION_SECRET
   );
   if (!userId) return null;
-  return getStore().findUserById(userId) ?? null;
+
+  try {
+    return await getService().findUserById(userId);
+  } catch (error) {
+    logger.error("app.error", { action: "current-user", error });
+    return null;
+  }
 }
 
 export async function requireRole(role: Role): Promise<User> {

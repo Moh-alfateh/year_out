@@ -4,14 +4,14 @@ import { StatusBadge } from "@/app/components/status-badge";
 import { formatHours } from "@/domain/hours";
 import { formatWeekRange } from "@/domain/week";
 import { requireRole } from "@/server/current-user";
-import { getStore } from "@/server/runtime";
+import { getService } from "@/server/runtime";
 import { ReviewForm } from "./review-form";
 
 export const metadata: Metadata = { title: "Supervisor" };
 
 export default async function SupervisorPage() {
   const user = await requireRole("supervisor");
-  const result = getStore().listForSupervisor(user);
+  const result = await getService().listForSupervisor(user);
 
   if (!result.ok) {
     return (

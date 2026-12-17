@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { requireRole } from "@/server/current-user";
-import { getStore } from "@/server/runtime";
+import { getService } from "@/server/runtime";
 import { emptyValues, type FormState } from "./state";
 
 function text(formData: FormData, key: string, max: number): string {
@@ -25,7 +25,7 @@ export async function submitWeekAction(
     note: text(formData, "note", 1200),
   };
 
-  const result = getStore().submitWeek(user, {
+  const result = await getService().submitWeek(user, {
     weekStart: values.weekStart,
     hours: toHours(values.hours),
     note: values.note,
@@ -55,7 +55,7 @@ export async function resubmitWeekAction(
     note: text(formData, "note", 1200),
   };
 
-  const result = getStore().resubmitWeek(user, logId, {
+  const result = await getService().resubmitWeek(user, logId, {
     hours: toHours(values.hours),
     note: values.note,
   });

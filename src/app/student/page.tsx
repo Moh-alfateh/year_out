@@ -4,7 +4,7 @@ import { formatHours } from "@/domain/hours";
 import { MAX_WEEKLY_HOURS, type WeekStatus } from "@/domain/rules";
 import { formatWeekRange } from "@/domain/week";
 import { requireRole } from "@/server/current-user";
-import { getStore } from "@/server/runtime";
+import { getService } from "@/server/runtime";
 import { ResubmitForm } from "./resubmit-form";
 import { WeekForm } from "./week-form";
 
@@ -28,8 +28,8 @@ function weeksText(count: number): string {
 
 export default async function StudentPage() {
   const user = await requireRole("student");
-  const store = getStore();
-  const result = store.summaryForStudent(user);
+  const service = getService();
+  const result = await service.summaryForStudent(user);
 
   if (!result.ok) {
     return (
@@ -51,7 +51,7 @@ export default async function StudentPage() {
   const sumOf = (weeks: typeof summary.weeks) =>
     weeks.reduce((total, week) => total + week.hours, 0);
 
-  const available = store.availableWeekStarts(user);
+  const available = await service.availableWeekStarts(user);
   const options = (available.ok ? available.value : []).map((start) => ({
     value: start,
     label: formatWeekRange(start),
