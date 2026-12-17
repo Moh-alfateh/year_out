@@ -4,7 +4,8 @@ export type ErrorCode =
   | "no_active_placement"
   | "forbidden"
   | "invalid_state"
-  | "hours_not_met";
+  | "hours_not_met"
+  | "unavailable";
 
 export type FieldErrors = Record<string, string[] | undefined>;
 

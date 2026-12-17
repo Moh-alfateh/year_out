@@ -1,0 +1,47 @@
+import { sql } from "drizzle-orm";
+import { boolean, date, numeric, pgTable, text, timestamp } from "drizzle-orm/pg-core";
+
+export const users = pgTable("users", {
+  id: text("id").primaryKey(),
+  name: text("name").notNull(),
+  email: text("email").notNull(),
+  role: text("role").notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+export const employers = pgTable("employers", {
+  id: text("id").primaryKey(),
+  name: text("name").notNull(),
+});
+
+export const placements = pgTable("placements", {
+  id: text("id").primaryKey(),
+  studentId: text("student_id")
+    .notNull()
+    .references(() => users.id),
+  supervisorId: text("supervisor_id")
+    .notNull()
+    .references(() => users.id),
+  employerId: text("employer_id")
+    .notNull()
+    .references(() => employers.id),
+  requiredHours: numeric("required_hours", { precision: 6, scale: 1 }).notNull(),
+  active: boolean("active").notNull().default(true),
+  completedAt: timestamp("completed_at", { withTimezone: true }),
+});
+
+export const weekLogs = pgTable("week_logs", {
+  id: text("id")
+    .primaryKey()
+    .default(sql`gen_random_uuid()::text`),
+  placementId: text("placement_id")
+    .notNull()
+    .references(() => placements.id),
+  weekStart: date("week_start").notNull(),
+  hours: numeric("hours", { precision: 4, scale: 1 }).notNull(),
+  note: text("note").notNull(),
+  status: text("status").notNull().default("submitted"),
+  supervisorComment: text("supervisor_comment"),
+  submittedAt: timestamp("submitted_at", { withTimezone: true }).notNull().defaultNow(),
+  decidedAt: timestamp("decided_at", { withTimezone: true }),
+});

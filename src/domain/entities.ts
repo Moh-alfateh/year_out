@@ -41,3 +41,8 @@ export type SeedData = {
   placements: Placement[];
   weeks: WeekLog[];
 };
+export type PlacementDetails = Placement & {
+  studentName: string;
+  supervisorName: string;
+  employerName: string;
+};
