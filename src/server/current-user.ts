@@ -25,16 +25,20 @@ export async function getCurrentUser(): Promise<User | null> {
   }
 }
 
-export async function requireRole(role: Role): Promise<User> {
+export async function requireAnyRole(roles: Role[]): Promise<User> {
   const user = await getCurrentUser();
   if (!user) redirect("/login");
-  if (user.role !== role) {
+  if (!roles.includes(user.role)) {
     logger.warn("access.denied", {
       actorId: user.id,
       role: user.role,
-      action: `page.${role}`,
+      action: `page.${roles.join("+")}`,
     });
     redirect(ROLE_HOME[user.role]);
   }
   return user;
+}
+
+export async function requireRole(role: Role): Promise<User> {
+  return requireAnyRole([role]);
 }

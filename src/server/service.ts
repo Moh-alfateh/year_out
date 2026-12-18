@@ -49,6 +49,10 @@ function summarize(details: PlacementDetails, weeks: WeekLog[]): PlacementSummar
   };
 }
 
+function canCoordinate(actor: Actor): boolean {
+  return actor.role === "coordinator" || actor.role === "admin";
+}
+
 export class PlacementService {
   private repos: Repositories;
   private clock: () => Date;
@@ -303,7 +307,7 @@ export class PlacementService {
 
   listBelowRequired(actor: Actor): Promise<Result<PlacementSummary[]>> {
     return this.safe("list.coordinator", async () => {
-      if (actor.role !== "coordinator") return this.deny(actor, "list.coordinator");
+      if (!canCoordinate(actor)) return this.deny(actor, "list.completed");
       const placements = await this.repos.placements.listByActive(true);
       const summaries = await this.summaries(placements);
       return success(
@@ -314,7 +318,7 @@ export class PlacementService {
 
   listReadyToComplete(actor: Actor): Promise<Result<PlacementSummary[]>> {
     return this.safe("list.ready", async () => {
-      if (actor.role !== "coordinator") return this.deny(actor, "list.ready");
+      if (!canCoordinate(actor)) return this.deny(actor, "list.coordinator");
       const placements = await this.repos.placements.listByActive(true);
       const summaries = await this.summaries(placements);
       return success(
@@ -325,7 +329,7 @@ export class PlacementService {
 
   listCompleted(actor: Actor): Promise<Result<PlacementSummary[]>> {
     return this.safe("list.completed", async () => {
-      if (actor.role !== "coordinator") return this.deny(actor, "list.completed");
+      if (!canCoordinate(actor)) return this.deny(actor, "list.completed");
       const placements = await this.repos.placements.listByActive(false);
       return success(await this.summaries(placements));
     });
@@ -333,7 +337,7 @@ export class PlacementService {
 
   completePlacement(actor: Actor, placementId: string): Promise<Result<Placement>> {
     return this.safe("placement.complete", async () => {
-      if (actor.role !== "coordinator") return this.deny(actor, "placement.complete");
+      if (!canCoordinate(actor)) return this.deny(actor, "placement.complete");
 
       const placement = await this.repos.placements.findById(placementId);
       if (!placement) return this.deny(actor, "placement.complete");

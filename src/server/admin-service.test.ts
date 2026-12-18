@@ -99,7 +99,8 @@ describe("blocking", () => {
     await new Promise((resolve) => setTimeout(resolve, 0));
     const events = unwrap(await service.listAuditEvents(admin, "all", 1));
     const entry = events.rows.find((row) => row.event === "user.blocked");
-    expect(entry?.actorName).toBe("Omar Al-Rashid");
+        const adminName = createSeed().users.find((user) => user.id === "user-admin")?.name;
+    expect(entry?.actorName).toBe(adminName);
   });
 
   it("refuses a block without a real reason", async () => {
