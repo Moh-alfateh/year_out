@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isUniqueViolation } from "./pg-errors";
+import { isCheckViolation, isUniqueViolation } from "./pg-errors";
 
 describe("unique violation detection", () => {
   it("finds the violation, also inside a wrapped error", () => {
@@ -20,5 +20,20 @@ describe("unique violation detection", () => {
     expect(isUniqueViolation(other, "week_logs_one_per_week")).toBe(false);
     expect(isUniqueViolation(new Error("boom"), "week_logs_one_per_week")).toBe(false);
     expect(isUniqueViolation("text", "week_logs_one_per_week")).toBe(false);
+  });
+});
+
+describe("check violation detection", () => {
+  it("tells a check violation from a unique violation", () => {
+    const check = Object.assign(new Error("check"), {
+      code: "23514",
+      constraint_name: "placements_student_is_not_supervisor",
+    });
+    const unique = Object.assign(new Error("duplicate"), {
+      code: "23505",
+      constraint_name: "placements_student_is_not_supervisor",
+    });
+    expect(isCheckViolation(check, "placements_student_is_not_supervisor")).toBe(true);
+    expect(isCheckViolation(unique, "placements_student_is_not_supervisor")).toBe(false);
   });
 });

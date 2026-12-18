@@ -1,4 +1,11 @@
-import type { AuditEvent, PlacementDetails, User, WeekLog } from "../../domain/entities";
+import type {
+  AuditEvent,
+  Employer,
+  PlacementDetails,
+  Role,
+  User,
+  WeekLog,
+} from "../../domain/entities";
 import type { WeekStatus } from "../../domain/rules";
 
 export type NewWeek = {
@@ -41,11 +48,38 @@ export type AuditPage = {
   total: number;
 };
 
+export type NewUser = { id: string; name: string; email: string; role: Role };
+
+export type CreateUserResult =
+  | { ok: true; user: User }
+  | { ok: false; reason: "email_taken" };
+
+export type NewPlacement = {
+  id: string;
+  studentId: string;
+  supervisorId: string;
+  employerId: string;
+  requiredHours: number;
+};
+
+export type CreatePlacementResult =
+  | { ok: true; placement: PlacementDetails }
+  | { ok: false; reason: "student_has_active_placement" | "same_person" };
+
+export type EmployerResult = Employer & { created: boolean };
+
 export interface UserRepository {
   findById(id: string): Promise<User | null>;
   findByEmail(email: string): Promise<User | null>;
   listAll(): Promise<User[]>;
+  create(user: NewUser): Promise<CreateUserResult>;
   setBlocked(id: string, blockedAt: Date | null, reason: string | null): Promise<boolean>;
+}
+
+export interface EmployerRepository {
+  list(): Promise<Employer[]>;
+  findById(id: string): Promise<Employer | null>;
+  getOrCreate(id: string, name: string): Promise<EmployerResult>;
 }
 
 export interface PlacementRepository {
@@ -54,6 +88,7 @@ export interface PlacementRepository {
   findLatestByStudent(studentId: string): Promise<PlacementDetails | null>;
   listBySupervisor(supervisorId: string): Promise<PlacementDetails[]>;
   listByActive(active: boolean): Promise<PlacementDetails[]>;
+  create(placement: NewPlacement): Promise<CreatePlacementResult>;
   markCompleted(id: string, completedAt: Date): Promise<boolean>;
 }
 
@@ -76,6 +111,7 @@ export interface AuditRepository {
 
 export type Repositories = {
   users: UserRepository;
+  employers: EmployerRepository;
   placements: PlacementRepository;
   weeks: WeekRepository;
   audit: AuditRepository;

@@ -13,8 +13,16 @@ function findPgError(error: unknown): PgErrorShape | null {
   return null;
 }
 
-export function isUniqueViolation(error: unknown, constraint: string): boolean {
+function matches(error: unknown, code: string, constraint: string): boolean {
   const pgError = findPgError(error);
-  if (!pgError || pgError.code !== "23505") return false;
+  if (!pgError || pgError.code !== code) return false;
   return pgError.constraint_name === constraint || pgError.constraint === constraint;
+}
+
+export function isUniqueViolation(error: unknown, constraint: string): boolean {
+  return matches(error, "23505", constraint);
+}
+
+export function isCheckViolation(error: unknown, constraint: string): boolean {
+  return matches(error, "23514", constraint);
 }

@@ -2,6 +2,7 @@ import { asc, eq } from "drizzle-orm";
 import type { Role, User } from "../../domain/entities";
 import type { Db } from "../db/client";
 import { users } from "../db/schema";
+import { isUniqueViolation } from "./pg-errors";
 import type { UserRepository } from "./types";
 
 function toUser(row: typeof users.$inferSelect): User {
@@ -28,6 +29,20 @@ export function createUserRepository(db: Db): UserRepository {
     async listAll() {
       const rows = await db.select().from(users).orderBy(asc(users.role), asc(users.name));
       return rows.map(toUser);
+    },
+    async create(user) {
+      try {
+        const rows = await db
+          .insert(users)
+          .values({ id: user.id, name: user.name, email: user.email, role: user.role })
+          .returning();
+        return { ok: true, user: toUser(rows[0]) };
+      } catch (error) {
+        if (isUniqueViolation(error, "users_email_key")) {
+          return { ok: false, reason: "email_taken" };
+        }
+        throw error;
+      }
     },
     async setBlocked(id, blockedAt, reason) {
       const rows = await db

@@ -3,6 +3,7 @@ import { alias } from "drizzle-orm/pg-core";
 import type { PlacementDetails } from "../../domain/entities";
 import type { Db } from "../db/client";
 import { employers, placements, users } from "../db/schema";
+import { isCheckViolation, isUniqueViolation } from "./pg-errors";
 import type { PlacementRepository } from "./types";
 
 const students = alias(users, "students");
@@ -57,11 +58,13 @@ function baseSelect(db: Db) {
 }
 
 export function createPlacementRepository(db: Db): PlacementRepository {
+  async function findById(id: string) {
+    const rows = await baseSelect(db).where(eq(placements.id, id)).limit(1);
+    return rows[0] ? toDetails(rows[0]) : null;
+  }
+
   return {
-    async findById(id) {
-      const rows = await baseSelect(db).where(eq(placements.id, id)).limit(1);
-      return rows[0] ? toDetails(rows[0]) : null;
-    },
+    findById,
     async findActiveByStudent(studentId) {
       const rows = await baseSelect(db)
         .where(and(eq(placements.studentId, studentId), eq(placements.active, true)))
@@ -86,6 +89,28 @@ export function createPlacementRepository(db: Db): PlacementRepository {
         .where(eq(placements.active, active))
         .orderBy(asc(students.name));
       return rows.map(toDetails);
+    },
+    async create(input) {
+      try {
+        await db.insert(placements).values({
+          id: input.id,
+          studentId: input.studentId,
+          supervisorId: input.supervisorId,
+          employerId: input.employerId,
+          requiredHours: String(input.requiredHours),
+        });
+      } catch (error) {
+        if (isUniqueViolation(error, "placements_one_active_per_student")) {
+          return { ok: false, reason: "student_has_active_placement" };
+        }
+        if (isCheckViolation(error, "placements_student_is_not_supervisor")) {
+          return { ok: false, reason: "same_person" };
+        }
+        throw error;
+      }
+      const created = await findById(input.id);
+      if (!created) throw new Error("The placement was not found after it was created.");
+      return { ok: true, placement: created };
     },
     async markCompleted(id, completedAt) {
       const rows = await db

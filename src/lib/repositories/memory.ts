@@ -3,6 +3,7 @@ import type {
   Placement,
   PlacementDetails,
   SeedData,
+  User,
   WeekLog,
 } from "../../domain/entities";
 import type { WeekStatus } from "../../domain/rules";
@@ -47,12 +48,46 @@ export function createMemoryRepositories(seed: SeedData): Repositories {
           .map((user) => ({ ...user }))
           .sort((a, b) => a.role.localeCompare(b.role) || a.name.localeCompare(b.name));
       },
+      async create(input) {
+        if (users.some((candidate) => candidate.email === input.email)) {
+          return { ok: false, reason: "email_taken" };
+        }
+        const created: User = {
+          id: input.id,
+          name: input.name,
+          email: input.email,
+          role: input.role,
+          blockedAt: null,
+          blockedReason: null,
+        };
+        users.push(created);
+        return { ok: true, user: { ...created } };
+      },
       async setBlocked(id, blockedAt, reason) {
         const user = users.find((candidate) => candidate.id === id);
         if (!user) return false;
         user.blockedAt = blockedAt ? blockedAt.toISOString() : null;
         user.blockedReason = reason;
         return true;
+      },
+    },
+
+    employers: {
+      async list() {
+        return employers
+          .map((employer) => ({ ...employer }))
+          .sort((a, b) => a.name.localeCompare(b.name));
+      },
+      async findById(id) {
+        const employer = employers.find((candidate) => candidate.id === id);
+        return employer ? { ...employer } : null;
+      },
+      async getOrCreate(id, name) {
+        const existing = employers.find((candidate) => candidate.name === name);
+        if (existing) return { ...existing, created: false };
+        const created = { id, name };
+        employers.push(created);
+        return { ...created, created: true };
       },
     },
 
@@ -84,6 +119,25 @@ export function createMemoryRepositories(seed: SeedData): Repositories {
           .filter((p) => p.active === active)
           .map(details)
           .sort(byName);
+      },
+      async create(input) {
+        if (input.studentId === input.supervisorId) {
+          return { ok: false, reason: "same_person" };
+        }
+        if (placements.some((p) => p.studentId === input.studentId && p.active)) {
+          return { ok: false, reason: "student_has_active_placement" };
+        }
+        const created: Placement = {
+          id: input.id,
+          studentId: input.studentId,
+          supervisorId: input.supervisorId,
+          employerId: input.employerId,
+          requiredHours: input.requiredHours,
+          active: true,
+          completedAt: null,
+        };
+        placements.push(created);
+        return { ok: true, placement: details(created) };
       },
       async markCompleted(id, completedAt) {
         const placement = placements.find((p) => p.id === id && p.active);
