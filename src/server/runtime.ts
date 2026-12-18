@@ -1,15 +1,29 @@
 import { setLogSink } from "../lib/logger";
 import { createPgRepositories } from "../lib/repositories";
+import { AdminService } from "./admin-service";
 import { createAuditSink } from "./audit-sink";
 import { PlacementService } from "./service";
 
-const holder = globalThis as unknown as { yearOutService?: PlacementService };
+type Runtime = { service: PlacementService; admin: AdminService };
 
-export function getService(): PlacementService {
-  if (!holder.yearOutService) {
+const holder = globalThis as unknown as { yearOutRuntime?: Runtime };
+
+function runtime(): Runtime {
+  if (!holder.yearOutRuntime) {
     const repos = createPgRepositories();
     setLogSink(createAuditSink(repos.audit));
-    holder.yearOutService = new PlacementService(repos);
+    holder.yearOutRuntime = {
+      service: new PlacementService(repos),
+      admin: new AdminService(repos),
+    };
   }
-  return holder.yearOutService;
+  return holder.yearOutRuntime;
+}
+
+export function getService(): PlacementService {
+  return runtime().service;
+}
+
+export function getAdminService(): AdminService {
+  return runtime().admin;
 }

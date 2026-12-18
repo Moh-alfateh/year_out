@@ -16,7 +16,9 @@ export async function getCurrentUser(): Promise<User | null> {
   if (!userId) return null;
 
   try {
-    return await getService().findUserById(userId);
+    const user = await getService().findUserById(userId);
+    if (!user || user.blockedAt) return null;
+    return user;
   } catch (error) {
     logger.error("app.error", { action: "current-user", error });
     return null;

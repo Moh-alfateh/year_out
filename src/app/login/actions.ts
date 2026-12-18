@@ -2,12 +2,11 @@
 
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
-import type { User } from "@/domain/entities";
 import { ROLE_HOME } from "@/domain/roles";
 import { loginSchema } from "@/domain/schemas";
 import { readEnv } from "@/lib/env";
 import { logger } from "@/lib/logger";
-import { checkLogin } from "@/server/auth";
+import { checkLogin, type LoginResult } from "@/server/auth";
 import { getCurrentUser } from "@/server/current-user";
 import { assertFakeAuthAllowed } from "@/server/guard";
 import { getService } from "@/server/runtime";
@@ -36,9 +35,9 @@ export async function loginAction(
   assertFakeAuthAllowed();
   const env = readEnv();
 
-  let user: User | null;
+  let result: LoginResult;
   try {
-    user = await checkLogin(
+    result = await checkLogin(
       getService(),
       parsed.data.email,
       parsed.data.password,
@@ -51,10 +50,18 @@ export async function loginAction(
       email,
     };
   }
-  if (!user) {
+
+  if (result.status === "blocked") {
+    return {
+      error: "This account is blocked. Please contact the administrator.",
+      email,
+    };
+  }
+  if (result.status !== "ok") {
     return { error: "The email or password is wrong.", email };
   }
 
+  const user = result.user;
   const jar = await cookies();
   jar.set(SESSION_COOKIE, createSessionToken(user.id, env.SESSION_SECRET), {
     httpOnly: true,

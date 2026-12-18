@@ -6,6 +6,11 @@ export type UserLookup = {
   findUserByEmail(email: string): Promise<User | null>;
 };
 
+export type LoginResult =
+  | { status: "ok"; user: User }
+  | { status: "wrong" }
+  | { status: "blocked" };
+
 function digest(value: string): Buffer {
   return createHash("sha256").update(value).digest();
 }
@@ -19,7 +24,7 @@ export async function checkLogin(
   email: string,
   password: string,
   demoPassword: string
-): Promise<User | null> {
+): Promise<LoginResult> {
   const user = await lookup.findUserByEmail(email);
   const passwordMatches = samePassword(password, demoPassword);
 
@@ -28,9 +33,14 @@ export async function checkLogin(
       email: email.trim().toLowerCase().slice(0, 100),
       reason: user ? "wrong_password" : "unknown_email",
     });
-    return null;
+    return { status: "wrong" };
+  }
+
+  if (user.blockedAt) {
+    logger.warn("auth.login.blocked", { userId: user.id });
+    return { status: "blocked" };
   }
 
   logger.info("auth.login.success", { userId: user.id, role: user.role });
-  return user;
+  return { status: "ok", user };
 }
