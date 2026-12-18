@@ -1,4 +1,4 @@
-import type { PlacementDetails, User, WeekLog } from "../../domain/entities";
+import type { AuditEvent, PlacementDetails, User, WeekLog } from "../../domain/entities";
 import type { WeekStatus } from "../../domain/rules";
 
 export type NewWeek = {
@@ -21,9 +21,31 @@ export type WeekChanges = {
   decidedAt: Date | null;
 };
 
+export type AuditInput = {
+  occurredAt: Date;
+  level: "info" | "warn" | "error";
+  event: string;
+  security: boolean;
+  actorId: string | null;
+  data: Record<string, unknown>;
+};
+
+export type AuditQuery = {
+  securityOnly: boolean;
+  limit: number;
+  offset: number;
+};
+
+export type AuditPage = {
+  rows: AuditEvent[];
+  total: number;
+};
+
 export interface UserRepository {
   findById(id: string): Promise<User | null>;
   findByEmail(email: string): Promise<User | null>;
+  listAll(): Promise<User[]>;
+  setBlocked(id: string, blockedAt: Date | null, reason: string | null): Promise<boolean>;
 }
 
 export interface PlacementRepository {
@@ -47,8 +69,14 @@ export interface WeekRepository {
   ): Promise<WeekLog | null>;
 }
 
+export interface AuditRepository {
+  record(input: AuditInput): Promise<void>;
+  list(query: AuditQuery): Promise<AuditPage>;
+}
+
 export type Repositories = {
   users: UserRepository;
   placements: PlacementRepository;
   weeks: WeekRepository;
+  audit: AuditRepository;
 };

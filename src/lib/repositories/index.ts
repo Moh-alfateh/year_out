@@ -1,4 +1,5 @@
 import { getDb } from "../db/client";
+import { createAuditRepository } from "./audit";
 import { createPlacementRepository } from "./placements";
 import type { Repositories } from "./types";
 import { createUserRepository } from "./users";
@@ -12,5 +13,6 @@ export function createPgRepositories(): Repositories {
     users: createUserRepository(db),
     placements: createPlacementRepository(db),
     weeks: createWeekRepository(db),
+    audit: createAuditRepository(db),
   };
 }

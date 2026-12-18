@@ -1,12 +1,14 @@
 import type { WeekEntry } from "./rules";
 
-export type Role = "student" | "supervisor" | "coordinator";
+export type Role = "student" | "supervisor" | "coordinator" | "admin";
 
 export type User = {
   id: string;
   name: string;
   email: string;
   role: Role;
+  blockedAt?: string | null;
+  blockedReason?: string | null;
 };
 
 export type Employer = {
@@ -41,8 +43,20 @@ export type SeedData = {
   placements: Placement[];
   weeks: WeekLog[];
 };
+
 export type PlacementDetails = Placement & {
   studentName: string;
   supervisorName: string;
   employerName: string;
+};
+
+export type AuditEvent = {
+  id: number;
+  occurredAt: string;
+  level: "info" | "warn" | "error";
+  event: string;
+  security: boolean;
+  actorId: string | null;
+  actorName: string | null;
+  data: Record<string, unknown>;
 };

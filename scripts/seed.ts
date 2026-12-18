@@ -2,6 +2,7 @@ import { config } from "dotenv";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import postgres from "postgres";
+import { describeError } from "./describe-error";
 
 config({ path: ".env.local" });
 
@@ -29,6 +30,6 @@ async function main() {
 }
 
 main().catch((error) => {
-  console.error("Seed failed:", error.message);
+  console.error("Seed failed:", describeError(error));
   process.exit(1);
 });

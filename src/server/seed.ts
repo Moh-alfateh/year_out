@@ -37,6 +37,7 @@ export function createSeed(): SeedData {
       { id: "user-khaled", name: "Khaled Al-Mansour", email: "khaled.mansour@yearout.test", role: "supervisor" },
       { id: "user-rana", name: "Rana Al-Shami", email: "rana.shami@yearout.test", role: "supervisor" },
       { id: "user-salma", name: "Salma Al-Khatib", email: "salma.khatib@yearout.test", role: "coordinator" },
+            { id: "user-admin", name: "Mohammed Alfateh", email: "admin@yearout.test", role: "admin" },
     ],
     employers: [
       { id: "emp-ufuq", name: "Al-Ufuq Software" },

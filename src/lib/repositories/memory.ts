@@ -1,13 +1,21 @@
-import type { Placement, PlacementDetails, SeedData, WeekLog } from "../../domain/entities";
-import type { InsertWeekResult, NewWeek, Repositories, WeekChanges } from "./types";
+import type {
+  AuditEvent,
+  Placement,
+  PlacementDetails,
+  SeedData,
+  WeekLog,
+} from "../../domain/entities";
 import type { WeekStatus } from "../../domain/rules";
+import type { InsertWeekResult, NewWeek, Repositories, WeekChanges } from "./types";
 
 export function createMemoryRepositories(seed: SeedData): Repositories {
   const users = structuredClone(seed.users);
   const employers = structuredClone(seed.employers);
   const placements = structuredClone(seed.placements);
   const weeks = structuredClone(seed.weeks);
+  const events: AuditEvent[] = [];
   let nextWeekNumber = seed.weeks.length + 1;
+  let nextEventId = 1;
 
   const nameOf = (id: string) => users.find((user) => user.id === id)?.name ?? "Unknown";
   const employerNameOf = (id: string) =>
@@ -33,6 +41,18 @@ export function createMemoryRepositories(seed: SeedData): Repositories {
       async findByEmail(email) {
         const user = users.find((candidate) => candidate.email === email);
         return user ? { ...user } : null;
+      },
+      async listAll() {
+        return users
+          .map((user) => ({ ...user }))
+          .sort((a, b) => a.role.localeCompare(b.role) || a.name.localeCompare(b.name));
+      },
+      async setBlocked(id, blockedAt, reason) {
+        const user = users.find((candidate) => candidate.id === id);
+        if (!user) return false;
+        user.blockedAt = blockedAt ? blockedAt.toISOString() : null;
+        user.blockedReason = reason;
+        return true;
       },
     },
 
@@ -123,6 +143,36 @@ export function createMemoryRepositories(seed: SeedData): Repositories {
         week.supervisorComment = changes.supervisorComment;
         week.decidedAt = changes.decidedAt ? changes.decidedAt.toISOString() : null;
         return { ...week };
+      },
+    },
+
+    audit: {
+      async record(input) {
+        const actor = input.actorId
+          ? users.find((candidate) => candidate.id === input.actorId)
+          : undefined;
+        events.push({
+          id: nextEventId,
+          occurredAt: input.occurredAt.toISOString(),
+          level: input.level,
+          event: input.event,
+          security: input.security,
+          actorId: input.actorId,
+          actorName: actor ? actor.name : null,
+          data: structuredClone(input.data),
+        });
+        nextEventId += 1;
+      },
+      async list(query) {
+        const filtered = events
+          .filter((event) => !query.securityOnly || event.security)
+          .sort((a, b) => b.occurredAt.localeCompare(a.occurredAt) || b.id - a.id);
+        return {
+          rows: filtered
+            .slice(query.offset, query.offset + query.limit)
+            .map((event) => ({ ...event })),
+          total: filtered.length,
+        };
       },
     },
   };

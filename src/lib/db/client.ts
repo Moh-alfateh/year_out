@@ -18,4 +18,10 @@ export function getDb() {
   return drizzle({ client: holder.yearOutSql });
 }
 
+export async function closeDb(): Promise<void> {
+  const client = holder.yearOutSql;
+  holder.yearOutSql = undefined;
+  if (client) await client.end({ timeout: 2 });
+}
+
 export type Db = ReturnType<typeof getDb>;

@@ -1,7 +1,8 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { logger, redact } from "./logger";
+import { logger, redact, setLogSink } from "./logger";
 
 afterEach(() => {
+  setLogSink(null);
   vi.restoreAllMocks();
 });
 
@@ -50,5 +51,40 @@ describe("logger", () => {
     const spy = vi.spyOn(console, "log").mockImplementation(() => {});
     logger.info("week.submitted", { note: "first line\nsecond line" });
     expect(String(spy.mock.calls[0][0])).not.toContain("\n");
+  });
+});
+
+describe("log sink", () => {
+  it("receives the cleaned entry", () => {
+    vi.spyOn(console, "log").mockImplementation(() => {});
+    const received: unknown[] = [];
+    setLogSink((entry) => {
+      received.push(entry);
+    });
+    logger.info("week.submitted", { studentId: "user-yusuf", token: "abc-secret-value" });
+    expect(received).toHaveLength(1);
+    expect(JSON.stringify(received[0])).not.toContain("abc-secret-value");
+  });
+
+  it("never breaks the app when the sink throws", () => {
+    vi.spyOn(console, "log").mockImplementation(() => {});
+    const errors = vi.spyOn(console, "error").mockImplementation(() => {});
+    setLogSink(() => {
+      throw new Error("database is down, password=hunter2");
+    });
+    expect(() => logger.info("week.submitted", {})).not.toThrow();
+    expect(JSON.stringify(errors.mock.calls)).not.toContain("hunter2");
+  });
+
+  it("survives a sink that returns a rejected promise", async () => {
+    vi.spyOn(console, "log").mockImplementation(() => {});
+    const errors = vi.spyOn(console, "error").mockImplementation(() => {});
+    setLogSink(async () => {
+      throw new Error("connection refused, password=hunter2");
+    });
+    logger.info("week.submitted", {});
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(errors).toHaveBeenCalledTimes(1);
+    expect(JSON.stringify(errors.mock.calls)).not.toContain("hunter2");
   });
 });

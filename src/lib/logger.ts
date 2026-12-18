@@ -1,6 +1,7 @@
 export type LogEvent =
   | "auth.login.success"
   | "auth.login.failure"
+  | "auth.login.blocked"
   | "auth.logout"
   | "access.denied"
   | "week.submitted"
@@ -8,13 +9,26 @@ export type LogEvent =
   | "week.confirmed"
   | "week.returned"
   | "placement.completed"
+  | "user.blocked"
+  | "user.unblocked"
   | "app.error";
 
-type Level = "info" | "warn" | "error";
-type Fields = Record<string, unknown>;
+export type Level = "info" | "warn" | "error";
+export type Fields = Record<string, unknown>;
+
+export type LogEntry = {
+  time: string;
+  level: Level;
+  event: LogEvent;
+  security: boolean;
+  data: Fields;
+};
+
+export type LogSink = (entry: LogEntry) => void | Promise<void>;
 
 const SECURITY_EVENTS: ReadonlySet<LogEvent> = new Set([
   "auth.login.failure",
+  "auth.login.blocked",
   "access.denied",
 ]);
 
@@ -24,6 +38,12 @@ const SENSITIVE_KEY =
 const MAX_STRING_LENGTH = 300;
 const MAX_DEPTH = 4;
 const MAX_ARRAY_ITEMS = 20;
+
+const holder = globalThis as unknown as { yearOutLogSink?: LogSink | null };
+
+export function setLogSink(sink: LogSink | null): void {
+  holder.yearOutLogSink = sink;
+}
 
 function maskUrlCredentials(value: string): string {
   return value.replace(
@@ -62,17 +82,42 @@ export function redact(fields: Fields): Fields {
   return clean(fields, 0) as Fields;
 }
 
+function reportSinkFailure(): void {
+  console.error(
+    JSON.stringify({
+      time: new Date().toISOString(),
+      level: "error",
+      event: "app.error",
+      security: false,
+      data: { message: "The audit sink failed." },
+    })
+  );
+}
+
+function forward(entry: LogEntry): void {
+  const sink = holder.yearOutLogSink;
+  if (!sink) return;
+  try {
+    const pending = sink(entry);
+    if (pending instanceof Promise) pending.catch(reportSinkFailure);
+  } catch {
+    reportSinkFailure();
+  }
+}
+
 function write(level: Level, event: LogEvent, fields: Fields = {}): void {
-  const line = JSON.stringify({
+  const entry: LogEntry = {
     time: new Date().toISOString(),
     level,
     event,
     security: SECURITY_EVENTS.has(event),
     data: redact(fields),
-  });
+  };
+  const line = JSON.stringify(entry);
   if (level === "error") console.error(line);
   else if (level === "warn") console.warn(line);
   else console.log(line);
+  forward(entry);
 }
 
 export const logger = {

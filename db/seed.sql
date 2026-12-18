@@ -7,7 +7,8 @@ INSERT INTO users (id, name, email, role) VALUES
   ('user-layla', 'Layla Al-Najjar', 'layla.najjar@yearout.test', 'student'),
   ('user-khaled', 'Khaled Al-Mansour', 'khaled.mansour@yearout.test', 'supervisor'),
   ('user-rana', 'Rana Al-Shami', 'rana.shami@yearout.test', 'supervisor'),
-  ('user-salma', 'Salma Al-Khatib', 'salma.khatib@yearout.test', 'coordinator');
+  ('user-salma', 'Salma Al-Khatib', 'salma.khatib@yearout.test', 'coordinator'),
+  ('user-admin', 'Mohammed Alfateh', 'admin@yearout.test', 'admin');
 
 INSERT INTO employers (id, name) VALUES
   ('emp-ufuq', 'Al-Ufuq Software'),

@@ -1,6 +1,7 @@
 import { config } from "dotenv";
 import { readFileSync } from "node:fs";
 import postgres from "postgres";
+import { describeError } from "./describe-error";
 
 config({ path: ".env.local" });
 
@@ -17,7 +18,7 @@ async function main() {
     const rows = await sql.unsafe(readFileSync(file, "utf8"));
     console.table(rows);
   } catch (error) {
-    console.error("Database refused it:", (error as Error).message);
+    console.error("Database refused it:", describeError(error));
     process.exitCode = 1;
   } finally {
     await sql.end();

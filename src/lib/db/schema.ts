@@ -1,5 +1,14 @@
 import { sql } from "drizzle-orm";
-import { boolean, date, numeric, pgTable, text, timestamp } from "drizzle-orm/pg-core";
+import {
+  bigint,
+  boolean,
+  date,
+  jsonb,
+  numeric,
+  pgTable,
+  text,
+  timestamp,
+} from "drizzle-orm/pg-core";
 
 export const users = pgTable("users", {
   id: text("id").primaryKey(),
@@ -7,6 +16,8 @@ export const users = pgTable("users", {
   email: text("email").notNull(),
   role: text("role").notNull(),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  blockedAt: timestamp("blocked_at", { withTimezone: true }),
+  blockedReason: text("blocked_reason"),
 });
 
 export const employers = pgTable("employers", {
@@ -44,4 +55,14 @@ export const weekLogs = pgTable("week_logs", {
   supervisorComment: text("supervisor_comment"),
   submittedAt: timestamp("submitted_at", { withTimezone: true }).notNull().defaultNow(),
   decidedAt: timestamp("decided_at", { withTimezone: true }),
+});
+
+export const auditEvents = pgTable("audit_events", {
+  id: bigint("id", { mode: "number" }).primaryKey().generatedAlwaysAsIdentity(),
+  occurredAt: timestamp("occurred_at", { withTimezone: true }).notNull().defaultNow(),
+  level: text("level").notNull(),
+  event: text("event").notNull(),
+  security: boolean("security").notNull().default(false),
+  actorId: text("actor_id").references(() => users.id),
+  data: jsonb("data").$type<Record<string, unknown>>().notNull().default({}),
 });
