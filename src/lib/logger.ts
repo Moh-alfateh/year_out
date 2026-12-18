@@ -11,6 +11,9 @@ export type LogEvent =
   | "placement.completed"
   | "user.blocked"
   | "user.unblocked"
+  | "user.created"
+  | "placement.created"
+  | "employer.created"
   | "app.error";
 
 export type Level = "info" | "warn" | "error";

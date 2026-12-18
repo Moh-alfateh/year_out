@@ -13,3 +13,17 @@ export const ROLE_LABEL: Record<Role, string> = {
   coordinator: "Coordinator",
   admin: "Administrator",
 };
+
+export const ROLE_NAV: Record<Role, Array<{ href: string; label: string }>> = {
+  student: [],
+  supervisor: [],
+  coordinator: [
+    { href: "/coordinator", label: "Placements" },
+    { href: "/people", label: "People" },
+  ],
+  admin: [
+    { href: "/admin", label: "Security" },
+    { href: "/coordinator", label: "Placements" },
+    { href: "/people", label: "People" },
+  ],
+};
