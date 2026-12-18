@@ -1,7 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { requireRole } from "@/server/current-user";
+import { requireAnyRole } from "@/server/current-user";
 import { getService } from "@/server/runtime";
 import type { CompleteState } from "./state";
 
@@ -14,7 +14,7 @@ export async function completePlacementAction(
   _previous: CompleteState,
   formData: FormData
 ): Promise<CompleteState> {
-  const user = await requireRole("coordinator");
+  const user = await requireAnyRole(["coordinator", "admin"])
   const placementId = text(formData, "placementId", 64);
 
   if (text(formData, "acknowledge", 3) !== "yes") {

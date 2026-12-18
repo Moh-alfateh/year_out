@@ -3,7 +3,7 @@ import { AppHeader } from "@/app/components/app-header";
 import { StatusBadge } from "@/app/components/status-badge";
 import { formatHours } from "@/domain/hours";
 import { formatDay, formatWeekRange } from "@/domain/week";
-import { requireRole } from "@/server/current-user";
+import { requireAnyRole } from "@/server/current-user";
 import { getService } from "@/server/runtime";
 import type { PlacementSummary } from "@/server/service";
 import { CompleteForm } from "./complete-form";
@@ -86,7 +86,7 @@ function WeeksDetails({ summary }: { summary: PlacementSummary }) {
 }
 
 export default async function CoordinatorPage() {
-  const user = await requireRole("coordinator");
+  const user = await requireAnyRole(["coordinator", "admin"])
   const service = getService();
   const below = await service.listBelowRequired(user);
   const ready = await service.listReadyToComplete(user);
