@@ -46,3 +46,6 @@ export function formatWeekRange(weekStart: string): string {
 export function formatDay(isoTimestamp: string): string {
   return dayAndMonth(isoTimestamp.slice(0, 10), true);
 }
+export function formatDateTime(isoTimestamp: string): string {
+  return `${dayAndMonth(isoTimestamp.slice(0, 10), true)}, ${isoTimestamp.slice(11, 16)} UTC`;
+}
