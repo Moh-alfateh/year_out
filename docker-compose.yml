@@ -2,12 +2,13 @@ services:
   db:
     image: postgres:16
     container_name: yearout-db
+    restart: unless-stopped
     environment:
       POSTGRES_USER: yearout
       POSTGRES_PASSWORD: yearout_dev_only
       POSTGRES_DB: yearout
     ports:
-              - "127.0.0.1:55432:5432"
+      - "127.0.0.1:55432:5432"
     volumes:
       - yearout-data:/var/lib/postgresql/data
     healthcheck:

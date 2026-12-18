@@ -2,6 +2,7 @@ import { config } from "dotenv";
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import postgres from "postgres";
+import { describeError } from "./describe-error";
 
 config({ path: ".env.local" });
 
@@ -47,6 +48,6 @@ async function main() {
 }
 
 main().catch((error) => {
-  console.error("Migration failed:", error.message);
+  console.error("Migration failed:", describeError(error));
   process.exit(1);
 });
