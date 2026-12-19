@@ -335,6 +335,17 @@ export class PlacementService {
     });
   }
 
+    listEverything(actor: Actor): Promise<Result<PlacementSummary[]>> {
+    return this.safe("list.everything", async () => {
+      if (actor.role !== "admin") return this.deny(actor, "list.everything");
+      const [active, closed] = await Promise.all([
+        this.repos.placements.listByActive(true),
+        this.repos.placements.listByActive(false),
+      ]);
+      return success(await this.summaries([...active, ...closed]));
+    });
+  }
+
   completePlacement(actor: Actor, placementId: string): Promise<Result<Placement>> {
     return this.safe("placement.complete", async () => {
       if (!canCoordinate(actor)) return this.deny(actor, "placement.complete");
