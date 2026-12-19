@@ -23,6 +23,7 @@ export const ROLE_NAV: Record<Role, Array<{ href: string; label: string }>> = {
   ],
   admin: [
     { href: "/admin", label: "Security" },
+    { href: "/overview", label: "Overview" },
     { href: "/coordinator", label: "Placements" },
     { href: "/people", label: "People" },
   ],
