@@ -1,23 +1,29 @@
 import { describe, expect, it } from "vitest";
-import { readEnv } from "./env";
+import { readEnv, readSeedEnv } from "./env";
+
+const url = "postgresql://yearout:yearout_dev_only@localhost:55432/yearout";
 
 describe("environment values", () => {
-  it("accepts good values", () => {
-    const env = readEnv({
-      SESSION_SECRET: "a".repeat(40),
-      DEMO_PASSWORD: "Demo-Only-Pass-2026",
-    });
-    expect(env.SESSION_SECRET).toHaveLength(40);
+  it("accepts a good database address", () => {
+    expect(readEnv({ DATABASE_URL: url }).DATABASE_URL).toBe(url);
   });
 
   it("names the broken value without printing it", () => {
     let message = "";
     try {
-      readEnv({ SESSION_SECRET: "tooshort-value", DEMO_PASSWORD: "Demo-Only-Pass-2026" });
+      readEnv({ DATABASE_URL: "secret-not-a-url-value" });
     } catch (error) {
       message = (error as Error).message;
     }
-    expect(message).toContain("SESSION_SECRET");
-    expect(message).not.toContain("tooshort-value");
+    expect(message).toContain("DATABASE_URL");
+    expect(message).not.toContain("secret-not-a-url-value");
+  });
+
+  it("needs a demo password of 12 characters for the seed", () => {
+    expect(() => readSeedEnv({ DATABASE_URL: url, DEMO_PASSWORD: "short" })).toThrow(
+      /DEMO_PASSWORD/
+    );
+    const good = readSeedEnv({ DATABASE_URL: url, DEMO_PASSWORD: "Demo-Only-Pass-2026" });
+    expect(good.DEMO_PASSWORD).toBe("Demo-Only-Pass-2026");
   });
 });
