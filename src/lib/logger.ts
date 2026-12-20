@@ -14,6 +14,9 @@ export type LogEvent =
   | "user.created"
   | "placement.created"
   | "employer.created"
+  | "auth.password.changed"
+  | "auth.password.reset"
+  | "auth.password.failure"
   | "app.error";
 
 export type Level = "info" | "warn" | "error";
@@ -32,6 +35,7 @@ export type LogSink = (entry: LogEntry) => void | Promise<void>;
 const SECURITY_EVENTS: ReadonlySet<LogEvent> = new Set([
   "auth.login.failure",
   "auth.login.blocked",
+  "auth.password.failure",
   "access.denied",
 ]);
 

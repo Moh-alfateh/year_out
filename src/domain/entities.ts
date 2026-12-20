@@ -9,6 +9,22 @@ export type User = {
   role: Role;
   blockedAt?: string | null;
   blockedReason?: string | null;
+  mustChangePassword?: boolean;
+};
+
+export type Credentials = {
+  user: User;
+  passwordHash: string | null;
+  mustChangePassword: boolean;
+};
+
+export type SessionRecord = {
+  tokenHash: string;
+  userId: string;
+  createdAt: string;
+  lastSeenAt: string;
+  expiresAt: string;
+  revokedAt: string | null;
 };
 
 export type Employer = {
