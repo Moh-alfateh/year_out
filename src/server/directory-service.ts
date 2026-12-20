@@ -5,9 +5,16 @@ import type { ErrorCode, FieldErrors, Failure, Result } from "../domain/result";
 import { createPlacementSchema, createUserSchema } from "../domain/schemas";
 import { logger } from "../lib/logger";
 import type { Repositories } from "../lib/repositories/types";
+import {
+  DEFAULT_PARAMS,
+  generateTemporaryPassword,
+  hashPassword,
+  type ScryptParams,
+} from "./password";
 
 const KNOWN_ROLES: readonly string[] = ["student", "supervisor", "coordinator", "admin"];
 
+export type CreatedUser = User & { temporaryPassword: string };
 export type PersonRow = User & { hasActivePlacement: boolean };
 export type PeopleOverview = { people: PersonRow[]; allowedRoles: Role[] };
 export type PlacementOptions = {
@@ -43,13 +50,16 @@ function allowedRolesFor(actor: Actor): Role[] {
 export class DirectoryService {
   private repos: Repositories;
   private makeId: (prefix: string) => string;
+  private hashParams: ScryptParams;
 
   constructor(
     repos: Repositories,
-    makeId: (prefix: string) => string = (prefix) => `${prefix}-${randomUUID().slice(0, 8)}`
+    makeId: (prefix: string) => string = (prefix) => `${prefix}-${randomUUID().slice(0, 8)}`,
+    hashParams: ScryptParams = DEFAULT_PARAMS
   ) {
     this.repos = repos;
     this.makeId = makeId;
+    this.hashParams = hashParams;
   }
 
   private deny(actor: Actor, action: string, extra: Record<string, unknown> = {}): Failure {
@@ -104,7 +114,7 @@ export class DirectoryService {
     });
   }
 
-  createUser(actor: Actor, input: unknown): Promise<Result<User>> {
+  createUser(actor: Actor, input: unknown): Promise<Result<CreatedUser>> {
     return this.safe("user.create", async () => {
       if (!canManage(actor)) return this.deny(actor, "user.create");
 
@@ -130,11 +140,18 @@ export class DirectoryService {
         );
       }
 
+      if (await this.repos.users.findByEmail(parsed.data.email)) {
+        return fieldFailure("email", "This email is already used.");
+      }
+
+      const temporaryPassword = generateTemporaryPassword();
       const created = await this.repos.users.create({
         id: this.makeId("user"),
         name: parsed.data.name,
         email: parsed.data.email,
         role: parsed.data.role,
+        passwordHash: await hashPassword(temporaryPassword, this.hashParams),
+        mustChangePassword: true,
       });
       if (!created.ok) {
         return fieldFailure("email", "This email is already used.");
@@ -145,7 +162,7 @@ export class DirectoryService {
         userId: created.user.id,
         role: created.user.role,
       });
-      return success(created.user);
+      return success({ ...created.user, temporaryPassword });
     });
   }
 

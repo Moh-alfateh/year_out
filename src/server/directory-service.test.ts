@@ -27,10 +27,14 @@ beforeEach(() => {
   vi.spyOn(console, "error").mockImplementation(() => {});
   repos = createMemoryRepositories(createSeed());
   let counter = 0;
-  directory = new DirectoryService(repos, (prefix) => {
-    counter += 1;
-    return `${prefix}-test${counter}`;
-  });
+    directory = new DirectoryService(
+    repos,
+    (prefix) => {
+      counter += 1;
+      return `${prefix}-test${counter}`;
+    },
+    { N: 1024, r: 8, p: 1 }
+  );
 });
 
 afterEach(() => {

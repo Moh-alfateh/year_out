@@ -38,7 +38,7 @@ export async function createPersonAction(
   revalidatePath("/people");
   return {
     status: "success",
-    message: `Account created for ${result.value.name}. The person can sign in with the shared demo password.`,
+    message: `Account created for ${result.value.name}. Temporary password: ${result.value.temporaryPassword} (shown only once). Give it to the person now. They must choose their own password at the first sign in.`,
     fieldErrors: {},
     values: {},
   };
