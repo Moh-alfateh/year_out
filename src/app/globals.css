@@ -657,3 +657,11 @@ a.btn {
   gap: 1rem;
   grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
 }
+.form-info {
+  padding: 0.7rem 0.9rem;
+  border: 1px solid var(--wait);
+  border-radius: 8px;
+  background: var(--wait-bg);
+  color: var(--wait);
+  font-size: 0.9375rem;
+}

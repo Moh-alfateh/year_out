@@ -1,3 +1,4 @@
+import Link from "next/link";
 import type { User } from "@/domain/entities";
 import { ROLE_LABEL, ROLE_NAV } from "@/domain/roles";
 import { Brand } from "./brand";
@@ -15,6 +16,9 @@ export function AppHeader({ user }: { user: User }) {
             <bdi>{user.name}</bdi>
           </span>
           <span className="badge">{ROLE_LABEL[user.role]}</span>
+          <Link href="/change-password" className="btn btn--ghost">
+            Password
+          </Link>
           <SignOutButton />
         </div>
       </div>

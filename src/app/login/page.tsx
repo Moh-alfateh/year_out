@@ -8,12 +8,17 @@ import { LoginForm } from "./login-form";
 
 export const metadata: Metadata = { title: "Sign in" };
 
-export default async function LoginPage() {
-  const user = await getCurrentUser();
-  if (user) redirect(ROLE_HOME[user.role]);
+type SearchParams = Promise<{ reason?: string }>;
 
-  const demoUsers =
-    process.env.NODE_ENV === "production" ? [] : createSeed().users;
+export default async function LoginPage({ searchParams }: { searchParams: SearchParams }) {
+  const user = await getCurrentUser();
+  if (user) {
+    redirect(user.mustChangePassword ? "/change-password" : ROLE_HOME[user.role]);
+  }
+
+  const params = await searchParams;
+  const sessionEnded = params.reason === "session";
+  const demoUsers = process.env.NODE_ENV === "production" ? [] : createSeed().users;
 
   return (
     <main id="main" className="auth-wrap">
@@ -26,12 +31,20 @@ export default async function LoginPage() {
               Log your placement hours, or review the weeks of your students.
             </p>
           </div>
+          {sessionEnded ? (
+            <p role="status" className="form-info">
+              Your session ended for your safety. Please sign in again.
+            </p>
+          ) : null}
           <LoginForm />
         </div>
 
         {demoUsers.length > 0 ? (
           <details className="card demo">
             <summary>Demo accounts (development only)</summary>
+            <p className="muted">
+              The password is the <code>DEMO_PASSWORD</code> from your <code>.env.local</code>.
+            </p>
             <ul className="demo-list">
               {demoUsers.map((demoUser) => (
                 <li key={demoUser.id}>
