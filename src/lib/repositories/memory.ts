@@ -1,13 +1,17 @@
 import type {
   AuditEvent,
+  Credentials,
   Placement,
   PlacementDetails,
   SeedData,
+  SessionRecord,
   User,
   WeekLog,
 } from "../../domain/entities";
 import type { WeekStatus } from "../../domain/rules";
 import type { InsertWeekResult, NewWeek, Repositories, WeekChanges } from "./types";
+
+type Secret = { passwordHash: string | null; mustChangePassword: boolean };
 
 export function createMemoryRepositories(seed: SeedData): Repositories {
   const users = structuredClone(seed.users);
@@ -15,8 +19,28 @@ export function createMemoryRepositories(seed: SeedData): Repositories {
   const placements = structuredClone(seed.placements);
   const weeks = structuredClone(seed.weeks);
   const events: AuditEvent[] = [];
+  const sessions: SessionRecord[] = [];
+  const secrets = new Map<string, Secret>();
   let nextWeekNumber = seed.weeks.length + 1;
   let nextEventId = 1;
+
+  for (const user of users) {
+    secrets.set(user.id, { passwordHash: null, mustChangePassword: false });
+  }
+
+  const visible = (user: User): User => ({
+    ...user,
+    mustChangePassword: secrets.get(user.id)?.mustChangePassword ?? false,
+  });
+
+  const credentialsOf = (user: User): Credentials => {
+    const secret = secrets.get(user.id);
+    return {
+      user: visible(user),
+      passwordHash: secret?.passwordHash ?? null,
+      mustChangePassword: secret?.mustChangePassword ?? false,
+    };
+  };
 
   const nameOf = (id: string) => users.find((user) => user.id === id)?.name ?? "Unknown";
   const employerNameOf = (id: string) =>
@@ -37,15 +61,23 @@ export function createMemoryRepositories(seed: SeedData): Repositories {
     users: {
       async findById(id) {
         const user = users.find((candidate) => candidate.id === id);
-        return user ? { ...user } : null;
+        return user ? visible(user) : null;
       },
       async findByEmail(email) {
         const user = users.find((candidate) => candidate.email === email);
-        return user ? { ...user } : null;
+        return user ? visible(user) : null;
+      },
+      async findCredentialsByEmail(email) {
+        const user = users.find((candidate) => candidate.email === email);
+        return user ? credentialsOf(user) : null;
+      },
+      async findCredentialsById(id) {
+        const user = users.find((candidate) => candidate.id === id);
+        return user ? credentialsOf(user) : null;
       },
       async listAll() {
         return users
-          .map((user) => ({ ...user }))
+          .map(visible)
           .sort((a, b) => a.role.localeCompare(b.role) || a.name.localeCompare(b.name));
       },
       async create(input) {
@@ -61,7 +93,11 @@ export function createMemoryRepositories(seed: SeedData): Repositories {
           blockedReason: null,
         };
         users.push(created);
-        return { ok: true, user: { ...created } };
+        secrets.set(input.id, {
+          passwordHash: input.passwordHash ?? null,
+          mustChangePassword: input.mustChangePassword ?? false,
+        });
+        return { ok: true, user: visible(created) };
       },
       async setBlocked(id, blockedAt, reason) {
         const user = users.find((candidate) => candidate.id === id);
@@ -69,6 +105,65 @@ export function createMemoryRepositories(seed: SeedData): Repositories {
         user.blockedAt = blockedAt ? blockedAt.toISOString() : null;
         user.blockedReason = reason;
         return true;
+      },
+      async setPassword(id, passwordHash, mustChangePassword) {
+        if (!users.some((candidate) => candidate.id === id)) return false;
+        secrets.set(id, { passwordHash, mustChangePassword });
+        return true;
+      },
+      async replacePasswordHash(id, passwordHash) {
+        const secret = secrets.get(id);
+        if (!secret) return false;
+        secret.passwordHash = passwordHash;
+        return true;
+      },
+    },
+
+    sessions: {
+      async create(session) {
+        sessions.push({
+          tokenHash: session.tokenHash,
+          userId: session.userId,
+          createdAt: session.createdAt.toISOString(),
+          lastSeenAt: session.createdAt.toISOString(),
+          expiresAt: session.expiresAt.toISOString(),
+          revokedAt: null,
+        });
+      },
+      async findActive(tokenHash, now) {
+        const session = sessions.find(
+          (candidate) =>
+            candidate.tokenHash === tokenHash &&
+            candidate.revokedAt === null &&
+            Date.parse(candidate.expiresAt) > now.getTime()
+        );
+        return session ? { ...session } : null;
+      },
+      async touch(tokenHash, now) {
+        const session = sessions.find(
+          (candidate) => candidate.tokenHash === tokenHash && candidate.revokedAt === null
+        );
+        if (session) session.lastSeenAt = now.toISOString();
+      },
+      async revoke(tokenHash, now) {
+        const session = sessions.find(
+          (candidate) => candidate.tokenHash === tokenHash && candidate.revokedAt === null
+        );
+        if (session) session.revokedAt = now.toISOString();
+      },
+      async revokeAllForUser(userId, now, exceptTokenHash) {
+        let ended = 0;
+        for (const session of sessions) {
+          if (
+            session.userId === userId &&
+            session.revokedAt === null &&
+            session.tokenHash !== exceptTokenHash
+          ) {
+            session.revokedAt = now.toISOString();
+            ended += 1;
+          }
+        }
+        return ended;
       },
     },
 

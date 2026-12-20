@@ -1,8 +1,10 @@
 import type {
   AuditEvent,
+  Credentials,
   Employer,
   PlacementDetails,
   Role,
+  SessionRecord,
   User,
   WeekLog,
 } from "../../domain/entities";
@@ -48,7 +50,14 @@ export type AuditPage = {
   total: number;
 };
 
-export type NewUser = { id: string; name: string; email: string; role: Role };
+export type NewUser = {
+  id: string;
+  name: string;
+  email: string;
+  role: Role;
+  passwordHash?: string | null;
+  mustChangePassword?: boolean;
+};
 
 export type CreateUserResult =
   | { ok: true; user: User }
@@ -68,12 +77,36 @@ export type CreatePlacementResult =
 
 export type EmployerResult = Employer & { created: boolean };
 
+export type NewSession = {
+  tokenHash: string;
+  userId: string;
+  createdAt: Date;
+  expiresAt: Date;
+};
+
 export interface UserRepository {
   findById(id: string): Promise<User | null>;
   findByEmail(email: string): Promise<User | null>;
+  findCredentialsByEmail(email: string): Promise<Credentials | null>;
+  findCredentialsById(id: string): Promise<Credentials | null>;
   listAll(): Promise<User[]>;
   create(user: NewUser): Promise<CreateUserResult>;
   setBlocked(id: string, blockedAt: Date | null, reason: string | null): Promise<boolean>;
+  setPassword(
+    id: string,
+    passwordHash: string,
+    mustChangePassword: boolean,
+    changedAt: Date
+  ): Promise<boolean>;
+  replacePasswordHash(id: string, passwordHash: string): Promise<boolean>;
+}
+
+export interface SessionRepository {
+  create(session: NewSession): Promise<void>;
+  findActive(tokenHash: string, now: Date): Promise<SessionRecord | null>;
+  touch(tokenHash: string, now: Date): Promise<void>;
+  revoke(tokenHash: string, now: Date): Promise<void>;
+  revokeAllForUser(userId: string, now: Date, exceptTokenHash?: string): Promise<number>;
 }
 
 export interface EmployerRepository {
@@ -111,6 +144,7 @@ export interface AuditRepository {
 
 export type Repositories = {
   users: UserRepository;
+  sessions: SessionRepository;
   employers: EmployerRepository;
   placements: PlacementRepository;
   weeks: WeekRepository;
