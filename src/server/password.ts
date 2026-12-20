@@ -1,4 +1,4 @@
-import { randomBytes, scrypt, timingSafeEqual } from "node:crypto";
+import { randomBytes, randomInt, scrypt, timingSafeEqual } from "node:crypto";
 import type { ScryptOptions } from "node:crypto";
 
 export type ScryptParams = { N: number; r: number; p: number };
@@ -86,4 +86,18 @@ let dummyHash: Promise<string> | null = null;
 export async function spendTimeLikeAVerify(password: string): Promise<void> {
   dummyHash ??= hashPassword("this-is-only-for-equal-timing");
   await verifyPassword(password, await dummyHash);
+
+}
+const TEMPORARY_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+
+export function generateTemporaryPassword(): string {
+  const groups: string[] = [];
+  for (let group = 0; group < 4; group += 1) {
+    let part = "";
+    for (let index = 0; index < 4; index += 1) {
+      part += TEMPORARY_ALPHABET[randomInt(TEMPORARY_ALPHABET.length)];
+    }
+    groups.push(part);
+  }
+  return groups.join("-");
 }
