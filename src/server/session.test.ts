@@ -1,39 +1,22 @@
 import { describe, expect, it } from "vitest";
-import { createSessionToken, readSessionToken } from "./session";
+import { sessionCookieOptions } from "./session";
 
-const secret = "test-secret-with-at-least-32-characters-long";
-const now = Date.UTC(2026, 11, 14, 9, 0, 0);
-
-describe("session token", () => {
-  it("returns the user id for a fresh token", () => {
-    const token = createSessionToken("user-elif", secret, now);
-    expect(readSessionToken(token, secret, now + 1000)).toBe("user-elif");
+describe("session cookie", () => {
+  it("is deleted when the browser closes: no expiry date and no max age", () => {
+    const options = sessionCookieOptions("development") as Record<string, unknown>;
+    expect(options.maxAge).toBeUndefined();
+    expect(options.expires).toBeUndefined();
   });
 
-  it("rejects a token signed with another secret", () => {
-    const token = createSessionToken("user-elif", secret, now);
-    expect(
-      readSessionToken(token, "another-secret-with-at-least-32-characters", now)
-    ).toBeNull();
+  it("cannot be read by scripts and is not sent along with requests from other sites", () => {
+    const options = sessionCookieOptions("development");
+    expect(options.httpOnly).toBe(true);
+    expect(options.sameSite).toBe("lax");
+    expect(options.path).toBe("/");
   });
 
-  it("rejects a token whose content was changed", () => {
-    const token = createSessionToken("user-elif", secret, now);
-    const signature = token.split(".")[1];
-    const forged = Buffer.from(
-      JSON.stringify({ userId: "user-selin", exp: Math.floor(now / 1000) + 3600 })
-    ).toString("base64url");
-    expect(readSessionToken(`${forged}.${signature}`, secret, now)).toBeNull();
-  });
-
-  it("rejects an expired token", () => {
-    const token = createSessionToken("user-elif", secret, now);
-    expect(readSessionToken(token, secret, now + 9 * 60 * 60 * 1000)).toBeNull();
-  });
-
-  it("rejects empty and broken values", () => {
-    for (const value of [undefined, "", "abc", "a.b", "a.b.c"]) {
-      expect(readSessionToken(value, secret, now)).toBeNull();
-    }
+  it("travels only over HTTPS in production", () => {
+    expect(sessionCookieOptions("production").secure).toBe(true);
+    expect(sessionCookieOptions("development").secure).toBe(false);
   });
 });
