@@ -6,6 +6,7 @@ import { readEnv } from "../src/lib/env";
 import { createPgRepositories } from "../src/lib/repositories";
 import { generateTemporaryPassword, hashPassword } from "../src/server/password";
 import { readArgs } from "./args";
+import { ask } from "./ask";
 import { describeError } from "./describe-error";
 
 config({ path: ".env.local" });
@@ -17,20 +18,23 @@ const inputSchema = z.object({
 
 async function main(): Promise<number> {
   readEnv();
-  const args = readArgs(process.argv.slice(2));
-  const parsed = inputSchema.safeParse({ email: args.email, name: args.name });
-    if (!parsed.success) {
-    console.error('Usage: npm run admin:create -- --email you@example.com --name "Your Name"');
-    console.error("Put a space before each option and between an option and its value.");
-    return 1;
-  }
-
   const repos = createPgRepositories();
+
   const people = await repos.users.listAll();
   if (people.some((person) => person.role === "admin")) {
     console.error(
-      "An administrator already exists. Use admin:reset to give that person a new temporary password."
+      "An administrator already exists. Use: npm run admin:reset, to give that person a new temporary password."
     );
+    return 1;
+  }
+
+  const args = readArgs(process.argv.slice(2));
+  const email = args.email || (await ask("Email address of the administrator: "));
+  const name = args.name || (await ask("Full name: "));
+
+  const parsed = inputSchema.safeParse({ email, name });
+  if (!parsed.success) {
+    console.error("The email or the name is not valid. Nothing was created.");
     return 1;
   }
 

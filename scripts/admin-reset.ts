@@ -5,6 +5,7 @@ import { readEnv } from "../src/lib/env";
 import { createPgRepositories } from "../src/lib/repositories";
 import { generateTemporaryPassword, hashPassword } from "../src/server/password";
 import { readArgs } from "./args";
+import { ask } from "./ask";
 import { describeError } from "./describe-error";
 
 config({ path: ".env.local" });
@@ -16,9 +17,11 @@ const inputSchema = z.object({
 async function main(): Promise<number> {
   readEnv();
   const args = readArgs(process.argv.slice(2));
-  const parsed = inputSchema.safeParse({ email: args.email });
+  const email = args.email || (await ask("Email address of the administrator: "));
+
+  const parsed = inputSchema.safeParse({ email });
   if (!parsed.success) {
-    console.error("Usage: npm run admin:reset -- --email you@example.com");
+    console.error("The email is not valid. Nothing was changed.");
     return 1;
   }
 
