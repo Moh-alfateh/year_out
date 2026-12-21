@@ -1,9 +1,8 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { Brand } from "@/app/components/brand";
-import { ROLE_HOME, ROLE_LABEL } from "@/domain/roles";
+import { ROLE_HOME } from "@/domain/roles";
 import { getCurrentUser } from "@/server/current-user";
-import { createSeed } from "@/server/seed";
 import { LoginForm } from "./login-form";
 
 export const metadata: Metadata = { title: "Sign in" };
@@ -18,7 +17,6 @@ export default async function LoginPage({ searchParams }: { searchParams: Search
 
   const params = await searchParams;
   const sessionEnded = params.reason === "session";
-  const demoUsers = process.env.NODE_ENV === "production" ? [] : createSeed().users;
 
   return (
     <main id="main" className="auth-wrap">
@@ -38,25 +36,6 @@ export default async function LoginPage({ searchParams }: { searchParams: Search
           ) : null}
           <LoginForm />
         </div>
-
-        {demoUsers.length > 0 ? (
-          <details className="card demo">
-            <summary>Demo accounts (development only)</summary>
-            <p className="muted">
-              The password is the <code>DEMO_PASSWORD</code> from your <code>.env.local</code>.
-            </p>
-            <ul className="demo-list">
-              {demoUsers.map((demoUser) => (
-                <li key={demoUser.id}>
-                  <span>
-                    <bdi>{demoUser.name}</bdi> · {ROLE_LABEL[demoUser.role]}
-                  </span>
-                  <code>{demoUser.email}</code>
-                </li>
-              ))}
-            </ul>
-          </details>
-        ) : null}
       </div>
     </main>
   );
