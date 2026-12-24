@@ -17,6 +17,7 @@ export type LogEvent =
   | "auth.password.changed"
   | "auth.password.reset"
   | "auth.password.failure"
+    | "app.slow"
   | "app.error";
 
 export type Level = "info" | "warn" | "error";

@@ -5,6 +5,7 @@ import type { ErrorCode, FieldErrors, Failure, Result } from "../domain/result";
 import { weeklyLogSchema } from "../domain/schemas";
 import { recentWeekStarts, weekStartOf } from "../domain/week";
 import { logger } from "../lib/logger";
+import { timed } from "./timing";
 import type { Repositories } from "../lib/repositories/types";
 
 const returnCommentSchema = z
@@ -76,7 +77,7 @@ export class PlacementService {
 
   private async safe<T>(action: string, run: () => Promise<Result<T>>): Promise<Result<T>> {
     try {
-      return await run();
+      return await timed(action, run);
     } catch (error) {
       logger.error("app.error", { action, error });
       return failure(
@@ -94,6 +95,15 @@ export class PlacementService {
         weeks.filter((week) => week.placementId === placement.id)
       )
     );
+  }
+
+    async health(): Promise<boolean> {
+    try {
+      await this.repos.users.findById("health-check");
+      return true;
+    } catch {
+      return false;
+    }
   }
 
   async findUserByEmail(email: string): Promise<User | null> {

@@ -2,6 +2,7 @@ import { z } from "zod";
 import type { Actor, AuditEvent, User } from "../domain/entities";
 import type { ErrorCode, FieldErrors, Failure, Result } from "../domain/result";
 import { logger } from "../lib/logger";
+import { timed } from "./timing";
 import type { Repositories } from "../lib/repositories/types";
 
 export const AUDIT_PAGE_SIZE = 10;
@@ -47,7 +48,7 @@ export class AdminService {
 
   private async safe<T>(action: string, run: () => Promise<Result<T>>): Promise<Result<T>> {
     try {
-      return await run();
+      return await timed(action, run);
     } catch (error) {
       logger.error("app.error", { action, error });
       return failure(

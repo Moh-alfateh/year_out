@@ -4,6 +4,7 @@ import type { Actor, Employer, PlacementDetails, Role, User } from "../domain/en
 import type { ErrorCode, FieldErrors, Failure, Result } from "../domain/result";
 import { createPlacementSchema, createUserSchema } from "../domain/schemas";
 import { logger } from "../lib/logger";
+import { timed } from "./timing";
 import type { Repositories } from "../lib/repositories/types";
 import {
   DEFAULT_PARAMS,
@@ -69,7 +70,7 @@ export class DirectoryService {
 
   private async safe<T>(action: string, run: () => Promise<Result<T>>): Promise<Result<T>> {
     try {
-      return await run();
+      return await timed(action, run);
     } catch (error) {
       logger.error("app.error", { action, error });
       return failure(
