@@ -88,9 +88,11 @@ function WeeksDetails({ summary }: { summary: PlacementSummary }) {
 export default async function CoordinatorPage() {
   const user = await requireAnyRole(["coordinator", "admin"])
   const service = getService();
-  const below = await service.listBelowRequired(user);
-  const ready = await service.listReadyToComplete(user);
-  const completed = await service.listCompleted(user);
+    const [below, ready, completed] = await Promise.all([
+    service.listBelowRequired(user),
+    service.listReadyToComplete(user),
+    service.listCompleted(user),
+  ]);
   if (!below.ok || !ready.ok || !completed.ok) {
     return (
       <>

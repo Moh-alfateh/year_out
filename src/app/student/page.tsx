@@ -29,7 +29,10 @@ function weeksText(count: number): string {
 export default async function StudentPage() {
   const user = await requireRole("student");
   const service = getService();
-  const result = await service.summaryForStudent(user);
+    const [result, available] = await Promise.all([
+    service.summaryForStudent(user),
+    service.availableWeekStarts(user),
+  ]);
 
   if (!result.ok) {
     return (
@@ -51,7 +54,7 @@ export default async function StudentPage() {
   const sumOf = (weeks: typeof summary.weeks) =>
     weeks.reduce((total, week) => total + week.hours, 0);
 
-  const available = await service.availableWeekStarts(user);
+  
   const options = (available.ok ? available.value : []).map((start) => ({
     value: start,
     label: formatWeekRange(start),
